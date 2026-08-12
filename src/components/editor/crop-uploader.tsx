@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 
-import { clearArt, uploadArt } from "@/db/actions";
+import { clearArt, setArtUrl, uploadArt } from "@/db/actions";
 
 export type CropBox = { x: number; y: number; w: number; h: number };
 
@@ -25,6 +25,7 @@ export function CropUploader({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [urlDraft, setUrlDraft] = useState("");
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ mode: "draw" | "move"; startX: number; startY: number; box: CropBox } | null>(null);
@@ -101,6 +102,23 @@ export function CropUploader({
     onChange(result.artUrl ?? null, { x: 0, y: 0, w: 1, h: 1 }, nat);
   };
 
+  const onUrl = async () => {
+    const url = urlDraft.trim();
+    if (!/^https?:\/\//i.test(url)) {
+      setError("Enter an http(s) image URL");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const result = await setArtUrl(slug, url);
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    onChange(url, { x: 0, y: 0, w: 1, h: 1 }, nat);
+  };
+
   return (
     <div>
       <div className="flex items-center gap-2">
@@ -135,6 +153,29 @@ export function CropUploader({
             Reset crop
           </button>
         )}
+      </div>
+      <div className="mt-2 flex items-center gap-2">
+        <input
+          type="url"
+          value={urlDraft}
+          onChange={(e) => setUrlDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              void onUrl();
+            }
+          }}
+          placeholder="…or paste an image URL (https://…)"
+          className="w-full rounded-md border border-line bg-panel-hi px-3 py-1.5 text-sm text-ink placeholder:text-mute"
+        />
+        <button
+          type="button"
+          onClick={() => void onUrl()}
+          disabled={busy}
+          className="shrink-0 rounded-md border border-line bg-panel-hi px-3 py-1.5 text-sm text-ink hover:bg-panel-hi disabled:opacity-50"
+        >
+          Use URL
+        </button>
       </div>
       {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
       {artUrl && (
