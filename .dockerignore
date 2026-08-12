@@ -1,0 +1,10 @@
+deploy/*
+!deploy/entrypoint.sh
+.data/
+.next/
+node_modules/
+.git/
+.gitignore
+.env
+.env.local
+*.log

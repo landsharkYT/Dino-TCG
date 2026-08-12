@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: dinotcg-db
+    environment:
+      POSTGRES_USER: dino
+      POSTGRES_PASSWORD: dino
+      POSTGRES_DB: dinotcg
+    ports:
+      - "5432:5432"
+    volumes:
+      - dinotcg-pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  dinotcg-pgdata:

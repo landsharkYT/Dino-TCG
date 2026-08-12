@@ -1,0 +1,878 @@
+For your project, I’d optimize for **one language, a clean data model, and a multiplayer engine that can be separated later**.
+
+My recommended stack is:
+
+**TypeScript + Next.js + PostgreSQL + Drizzle + SVG + SheetJS**, with a separate **authoritative WebSocket game service** later, probably using Cloudflare Durable Objects.
+
+Next.js currently recommends its App Router for new applications and gives you server/client components, streaming, prefetching, and server-side routes in one framework. ([Next.js][1])
+
+## The stack I would use
+
+| Layer                | Choice                                                    |
+| -------------------- | --------------------------------------------------------- |
+| Language             | **TypeScript** everywhere                                 |
+| Frontend             | **React + Next.js App Router**                            |
+| UI                   | Tailwind CSS + a component library if desired             |
+| Forms                | React Hook Form + Zod                                     |
+| Database             | **PostgreSQL**                                            |
+| DB layer             | **Drizzle ORM**                                           |
+| Card images          | **SVG-based renderer**                                    |
+| Image/object storage | Cloudflare R2 or another S3-compatible store              |
+| Spreadsheet export   | **SheetJS**                                               |
+| Authentication       | Managed auth provider                                     |
+| Monorepo             | pnpm workspaces / Turborepo                               |
+| Multiplayer later    | **WebSockets + authoritative server**                     |
+| Match hosting        | **Cloudflare Durable Objects** is particularly attractive |
+| Tests                | Vitest + Playwright                                       |
+
+Drizzle is a particularly good fit here because it stays close to SQL rather than hiding the database behind a large abstraction layer, while still giving you TypeScript schemas, migrations, and type-safe queries. ([Drizzle ORM][2])
+
+---
+
+# Architecture
+
+I would structure the repository roughly like this:
+
+```text
+dino-tcg/
+│
+├── apps/
+│   ├── web/                 # Next.js website/editor/database
+│   └── game-server/         # multiplayer later
+│
+├── packages/
+│   ├── cards/               # card schemas and validation
+│   ├── game-core/           # actual game rules engine
+│   ├── database/            # Drizzle schema
+│   ├── card-renderer/       # SVG card generation
+│   ├── spreadsheet/         # import/export
+│   └── shared/              # IDs, types, utilities
+│
+└── package.json
+```
+
+The important one is:
+
+```text
+packages/game-core
+```
+
+**Do not put your game rules directly inside React components.**
+
+Instead, eventually you want something like:
+
+```ts
+const nextState = applyCommand(gameState, {
+  type: "DECLARE_ATTACKER",
+  playerId: "p1",
+  dinosaurId: "trex-23"
+});
+```
+
+That function should know absolutely nothing about:
+
+* React
+* WebSockets
+* databases
+* HTML
+* animations
+
+It accepts game state + command and produces the next legal state.
+
+That decision will save you enormous pain once multiplayer arrives.
+
+---
+
+# Your database should be relational
+
+Don't make the classic card-game-project mistake of storing every card as one giant JSON document.
+
+PostgreSQL gives you normal relational data, indexed JSONB when flexibility is genuinely useful, and built-in full-text searching. PostgreSQL's current JSONB support includes indexable containment/path operations, while its text-search system supports tokenization, queries, relevance ranking, and indexes. ([PostgreSQL][3])
+
+I'd make something like:
+
+```text
+cards
+-----
+id
+name
+slug
+card_type
+biomass_cost
+rules_text
+flavor_text
+status
+current_version_id
+created_at
+updated_at
+```
+
+Then dinosaur-specific information:
+
+```text
+dinosaur_cards
+--------------
+card_id
+hp
+atk
+def
+size
+diet
+movement_type
+species_id
+species_family_id
+```
+
+Then:
+
+```text
+keywords
+--------
+id
+name
+rules_text
+```
+
+and:
+
+```text
+card_keywords
+-------------
+card_id
+keyword_id
+value
+```
+
+That `value` field becomes useful for things like:
+
+```text
+Venomous 1
+Venomous 2
+Venomous 3
+```
+
+without inventing separate keywords.
+
+---
+
+# Separate "card" from "printing"
+
+This will matter sooner than you think.
+
+Have:
+
+```text
+cards
+```
+
+represent the **game object**, while:
+
+```text
+printings
+```
+
+represent individual releases.
+
+Example:
+
+```text
+CARD
+Tyrannosaurus rex
+
+PRINTINGS
+Core Set #034
+Prehistoric Fury #102
+Promo #P04
+Alt-Art #034A
+```
+
+Then printing-specific fields can contain:
+
+```text
+set_id
+collector_number
+rarity
+artist
+frame
+art_asset_id
+foil_available
+```
+
+while the actual gameplay stats stay attached to the card/version.
+
+That allows reprints without duplicating the rules database.
+
+---
+
+# I strongly recommend card versioning
+
+Especially while you're designing.
+
+Don't simply overwrite:
+
+```text
+T. rex
+8 ATK -> 7 ATK
+```
+
+Have:
+
+```text
+card_versions
+-------------
+id
+card_id
+version_number
+data
+created_at
+notes
+```
+
+Then:
+
+```text
+T. rex v1
+8 ATK / 2 DEF / 8 HP
+
+T. rex v2
+7 ATK / 3 DEF / 8 HP
+```
+
+Your editor can still show only the current version.
+
+But later you can answer:
+
+> "Which version of this card was used during Playtest 14?"
+
+And, critically, **old saved matches remain reproducible**.
+
+---
+
+# 1,000 cards is not a database scaling problem
+
+I wouldn't design around "how do I store 1,000 cards?"
+
+Design around:
+
+> "How do I query, edit, version, render, filter and eventually simulate 100,000 card objects?"
+
+PostgreSQL is the correct class of tool here. Its native indexing, full-text search and structured/JSON querying are already aimed at datasets orders of magnitude beyond what your card catalog will initially contain. ([PostgreSQL][4])
+
+A normal card database query should be something like:
+
+```sql
+SELECT *
+FROM cards
+WHERE size >= 8
+AND species_family = 'Tyrannosaurid'
+AND card_type = 'Dinosaur';
+```
+
+not loading every card into JavaScript and filtering there.
+
+---
+
+# Your card search could eventually be excellent
+
+You already have highly searchable fields.
+
+Imagine:
+
+```text
+size:>=8 carnivore apex
+```
+
+or:
+
+```text
+species:Tyrannosaurid cost:<=5
+```
+
+or:
+
+```text
+keyword:"Pack Animal"
+```
+
+or just:
+
+```text
+regeneration aquatic
+```
+
+For only a few thousand cards, PostgreSQL itself can handle this. You don't need Elasticsearch/Meilisearch on day one. PostgreSQL has native full-text search primitives such as `tsvector` and `tsquery`. ([PostgreSQL][4])
+
+Later, if your search UX gets very sophisticated, you can add a dedicated search service without changing the canonical database.
+
+---
+
+# Card creation: use SVG
+
+For the visual card editor, I would **not** make the card itself ordinary nested HTML.
+
+I'd make an SVG renderer.
+
+Conceptually:
+
+```tsx
+<Card>
+  <Background />
+  <Artwork />
+  <Title />
+  <BiomassCost />
+  <Stats />
+  <RulesText />
+  <Species />
+</Card>
+```
+
+generating:
+
+```svg
+<svg width="750" height="1050">
+   ...
+</svg>
+```
+
+Why SVG?
+
+Your preview stays resolution independent.
+
+The same renderer can eventually output:
+
+* browser previews
+* thumbnails
+* full-resolution cards
+* print sheets
+* PNGs
+* PDFs
+
+And your card editor data remains entirely separate from its visual representation.
+
+For example:
+
+```ts
+const card = {
+  name: "Tyrannosaurus rex",
+  biomassCost: 8,
+  hp: 9,
+  atk: 10,
+  def: 3,
+  size: 9,
+  keywords: ["Apex", "Fearsome"]
+};
+```
+
+The renderer receives that object.
+
+That's much healthier than saving a giant blob of graphical-editor coordinates as the card itself.
+
+---
+
+# Artwork should not live in PostgreSQL
+
+Store metadata like:
+
+```text
+art_asset_id
+artist
+crop_x
+crop_y
+crop_scale
+```
+
+in Postgres.
+
+Put the actual:
+
+```text
+PNG
+JPEG
+WebP
+SVG
+```
+
+files in object storage.
+
+Cloudflare R2 is S3-compatible and intended for storing unstructured assets; its current docs list effectively unlimited object counts/storage per bucket within the platform's stated limits. ([Cloudflare Docs][5])
+
+A reasonable key structure:
+
+```text
+cards/
+  art/
+    original/
+      uuid.webp
+    crops/
+      uuid.webp
+
+cards/
+  renders/
+    thumbnail/
+      card-id.webp
+    print/
+      card-id.png
+```
+
+---
+
+# Spreadsheet export is easy
+
+Use **SheetJS**.
+
+Your database query returns:
+
+```ts
+[
+  {
+    name: "Tyrannosaurus rex",
+    cost: 8,
+    atk: 10,
+    def: 3,
+    hp: 9,
+    size: 9
+  },
+  ...
+]
+```
+
+Then convert that directly into a worksheet/workbook.
+
+SheetJS officially supports converting JSON datasets into worksheets and generating XLSX output in browsers or server environments. ([SheetJS Community Edition][6])
+
+I'd support both:
+
+**CSV**
+
+for interoperability.
+
+and:
+
+**XLSX**
+
+for your nice human-friendly exports.
+
+Eventually you could export tabs:
+
+```text
+Dinosaurs
+Instants
+Adaptations
+Phenomena
+Keywords
+Species
+```
+
+from a single workbook.
+
+---
+
+# Also build spreadsheet IMPORT
+
+I'd actually prioritize this almost as highly as export.
+
+You will eventually have this situation:
+
+> "I want to change the Biomass cost of 86 cards."
+
+Doing that individually through a card editor will suck.
+
+Instead:
+
+```text
+Export -> edit spreadsheet -> import -> validation preview
+```
+
+The importer should show:
+
+```text
+83 valid changes
+2 warnings
+1 invalid row
+
+Tyrannosaurus rex:
+ATK 9 -> 8
+
+Spinosaurus:
+Cost 8 -> 7
+```
+
+Then:
+
+**Apply Changes**
+
+This will become incredibly useful during balance passes.
+
+---
+
+# Put your game definitions in shared Zod schemas
+
+For example:
+
+```ts
+const DinosaurCardSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  biomassCost: z.number().int().min(0),
+  hp: z.number().int().positive(),
+  atk: z.number().int().min(0),
+  def: z.number().int().min(0),
+  size: z.number().int().min(1).max(10),
+});
+```
+
+Now the same definition validates:
+
+* editor forms
+* API requests
+* spreadsheet imports
+* database ingestion
+* game-server card loading
+
+That's another reason I like an all-TypeScript architecture here.
+
+---
+
+# Then multiplayer
+
+This is where I'd **separate the game server from Next.js**.
+
+Your normal website handles:
+
+```text
+login
+card search
+decks
+collection
+card editor
+sets
+matchmaking UI
+```
+
+The actual match server handles:
+
+```text
+Player A
+    ↕
+WebSocket
+    ↕
+Authoritative Game Room
+    ↕
+WebSocket
+    ↕
+Player B
+```
+
+Not:
+
+```text
+Player A tells Player B what happened.
+```
+
+The server should decide what happened.
+
+---
+
+# Authoritative server is especially important for a TCG
+
+Client sends:
+
+```json
+{
+  "type": "ATTACK",
+  "attacker": "trex-2"
+}
+```
+
+Server checks:
+
+```text
+Is it this player's turn?
+Is T. rex untapped?
+Can it attack?
+Is it in a legal biome?
+Does Frenzied matter?
+Is Ice Age active?
+Is it Aquatic?
+Are there pending effects?
+```
+
+Server accepts/rejects.
+
+Then sends updated state to both players.
+
+Never let the client send:
+
+```text
+"T. rex dealt 9 damage and player now has 12 HP"
+```
+
+because that makes cheating trivial.
+
+---
+
+# Cloudflare Durable Objects are unusually suitable for your matches
+
+A Durable Object can correspond to:
+
+```text
+one match = one object
+```
+
+Example:
+
+```text
+match: 7b946...
+```
+
+contains:
+
+```text
+player A
+player B
+turn
+game state
+response stack
+timers
+WebSocket connections
+```
+
+Cloudflare explicitly documents Durable Objects as a way to coordinate multiple WebSocket clients, including multiplayer-game-style rooms, and currently supports WebSocket hibernation so idle rooms can sleep while clients remain connected. ([Cloudflare Docs][7])
+
+That's almost exactly your future workload.
+
+---
+
+# Your multiplayer engine should be deterministic
+
+This is perhaps the most important architectural recommendation.
+
+Represent game state as plain data:
+
+```ts
+type GameState = {
+  turn: number;
+  activePlayer: PlayerId;
+  phase: Phase;
+
+  players: {
+    ...
+  };
+
+  biomes: {
+    frost: ...
+    wetlands: ...
+    jungle: ...
+    scorched: ...
+  };
+
+  stack: Effect[];
+};
+```
+
+And actions:
+
+```ts
+type GameCommand =
+  | PlayCard
+  | BiomassCard
+  | Migrate
+  | DeclareAttack
+  | DeclareBlock
+  | CastInstant
+  | PassPriority;
+```
+
+Then:
+
+```text
+previous state
+      +
+command
+      ↓
+rules engine
+      ↓
+new state
+```
+
+That makes multiplayer, replays, AI opponents, spectating and debugging dramatically easier.
+
+---
+
+# And it gives you replay files practically for free
+
+Instead of recording video, record:
+
+```json
+[
+  {"type":"BIOMASS_CARD","card":"x1"},
+  {"type":"PLAY_CARD","card":"x8","biome":"wetlands"},
+  {"type":"PASS_TURN"},
+  {"type":"PLAY_CARD","card":"x14","biome":"frost"}
+]
+```
+
+Initial state + command history recreates the game.
+
+Then eventually you can have:
+
+**Replay Match**
+
+and simply re-run the commands.
+
+That is extremely valuable for a card game because when someone reports:
+
+> "Regeneration + Double Strike crashed the match."
+
+you can reproduce the exact state.
+
+---
+
+# I'd make four shared packages from day one
+
+```text
+@dino/cards
+```
+
+Card definitions.
+
+```text
+@dino/rules
+```
+
+Keywords and rules engine.
+
+```text
+@dino/render
+```
+
+Visual card rendering.
+
+```text
+@dino/protocol
+```
+
+Networking commands/events.
+
+Then neither your website nor your multiplayer server owns the underlying game definitions.
+
+---
+
+# Don't over-engineer networking yet
+
+I would **not** start with:
+
+* Kubernetes
+* microservices
+* Kafka
+* Redis clusters
+* GraphQL federation
+* event sourcing infrastructure
+* separate services for cards/users/decks
+* Elasticsearch
+
+You don't need them.
+
+Start with:
+
+```text
+            ┌─────────────────┐
+            │   Next.js Web   │
+            └───────┬─────────┘
+                    │
+                 Drizzle
+                    │
+            ┌───────▼─────────┐
+            │   PostgreSQL    │
+            └─────────────────┘
+
+                    +
+
+            ┌─────────────────┐
+            │ Object Storage  │
+            │ Artwork/Renders │
+            └─────────────────┘
+```
+
+Later attach:
+
+```text
+            ┌─────────────────┐
+            │ Matchmaking API │
+            └───────┬─────────┘
+                    │
+              creates room
+                    │
+            ┌───────▼─────────┐
+            │ Authoritative   │
+            │ WebSocket Match │
+            │     Server      │
+            └─────────────────┘
+```
+
+That's plenty.
+
+---
+
+# I'd build it in this order
+
+1. **Postgres schema + card CRUD.** Get Dinosaurs, Instants, Adaptations, Phenomena, Keywords, Species and Sets into the database.
+
+2. **Card database browser.** Filtering, sorting, full-text search, pagination.
+
+3. **Card creator/editor.** Form on the left, live SVG card preview on the right.
+
+4. **CSV/XLSX import + export.** This will massively accelerate your actual design work.
+
+5. **Card version history.** Every balance edit becomes traceable.
+
+6. **Deck builder.** This forces you to solidify card querying and game-facing serialization.
+
+7. **`game-core` rules engine.** Initially headless: no multiplayer, maybe just automated test scenarios.
+
+8. **Local two-player game UI.** Both players can technically use the same machine/browser.
+
+9. **Replay/event system.**
+
+10. **Authoritative WebSocket server.**
+
+11. **Matchmaking, reconnects, spectators and rankings.**
+
+That sequencing means nearly every stage produces a tool that's useful for your TCG **even if you never get around to the networking stage**.
+
+### The stack I'd personally pick for this project
+
+```text
+TypeScript
+Next.js
+React
+Tailwind
+Zod
+React Hook Form
+
+PostgreSQL
+Drizzle
+
+SVG card renderer
+R2/S3 object storage
+SheetJS
+
+pnpm monorepo
+Vitest
+Playwright
+
+Later:
+Cloudflare Workers
+Durable Objects
+WebSockets
+```
+
+The biggest thing I would lock in **before writing much code** is the database schema and the boundary between `card data`, `card printing`, `card version`, and `game state`. Those four concepts will determine whether this project stays pleasant at 1,000+ cards or gradually becomes a pile of special cases.
+
+[1]: https://nextjs.org/docs/app?utm_source=chatgpt.com "Next.js Docs: App Router | Next.js"
+[2]: https://orm.drizzle.team/docs/overview?utm_source=chatgpt.com "Drizzle ORM - Why Drizzle?"
+[3]: https://www.postgresql.org/docs/current/functions-json.html?utm_source=chatgpt.com "PostgreSQL: Documentation: 18: 9.16. JSON Functions and Operators"
+[4]: https://www.postgresql.org/docs/current/functions-textsearch.html?utm_source=chatgpt.com "PostgreSQL: Documentation: 18: 9.13. Text Search Functions and Operators"
+[5]: https://developers.cloudflare.com/r2/how-r2-works/?utm_source=chatgpt.com "How R2 works · Cloudflare R2 docs"
+[6]: https://docs.sheetjs.com/docs/solutions/output/?utm_source=chatgpt.com "Data Export | SheetJS Community Edition"
+[7]: https://developers.cloudflare.com/durable-objects/best-practices/websockets/?utm_source=chatgpt.com "Use WebSockets · Cloudflare Durable Objects docs"
