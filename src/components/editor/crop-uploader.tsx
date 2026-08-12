@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { clearArt, setArtUrl, uploadArt } from "@/db/actions";
 
@@ -28,7 +28,21 @@ export function CropUploader({
   const [urlDraft, setUrlDraft] = useState("");
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
   const drag = useRef<{ mode: "draw" | "move"; startX: number; startY: number; box: CropBox } | null>(null);
+
+  const recordSize = () => {
+    const img = imgRef.current;
+    if (!img || !img.complete || img.naturalWidth === 0) return;
+    const s = { w: img.naturalWidth, h: img.naturalHeight };
+    setNat(s);
+    onChange(artUrl, crop ?? { x: 0, y: 0, w: 1, h: 1 }, s);
+  };
+
+  useEffect(() => {
+    recordSize();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [artUrl]);
 
   const toNorm = (dispX: number, dispY: number, size: { w: number; h: number }): { x: number; y: number } => {
     if (!nat) return { x: 0, y: 0 };
@@ -47,7 +61,8 @@ export function CropUploader({
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
     const p = toNorm(px, py, { w: rect.width, h: rect.height });
-    if (crop && p.x >= crop.x && p.x <= crop.x + crop.w && p.y >= crop.y && p.y <= crop.y + crop.h) {
+    const movable = crop && crop.w < 0.98 && crop.h < 0.98;
+    if (movable && p.x >= crop.x && p.x <= crop.x + crop.w && p.y >= crop.y && p.y <= crop.y + crop.h) {
       drag.current = { mode: "move", startX: px, startY: py, box: crop };
     } else {
       drag.current = { mode: "draw", startX: px, startY: py, box: { x: p.x, y: p.y, w: 0, h: 0 } };
@@ -191,16 +206,12 @@ export function CropUploader({
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
+              ref={imgRef}
               src={artUrl}
               alt=""
               className="absolute inset-0 h-full w-full object-cover"
               draggable={false}
-              onLoad={(e) => {
-                const img = e.currentTarget;
-                const size = { w: img.naturalWidth, h: img.naturalHeight };
-                setNat(size);
-                onChange(artUrl, crop, size);
-              }}
+              onLoad={recordSize}
             />
             {crop && (
               <div
