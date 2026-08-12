@@ -58,7 +58,7 @@ A card's lifecycle stage: draft → playtest → final. Only non-draft cards are
 An immutable snapshot of a card's content. A version is captured when the card's status changes or when the designer explicitly saves one; the editor edits a mutable working copy. Decklists reference the card, not a version (Decided: version capture on status transition + manual).
 
 **Card face**:
-The rendered visual representation of a card, produced by a deterministic SVG template from card data. The designer edits data, never layout; each card type has one template. Cards reference art assets by link; image blobs live in storage outside the database (Decided: data-driven SVG renderer + art storage seeded for Pi-local disk, R2 later).
+The rendered visual representation of a card, produced by a deterministic SVG template from card data. The designer edits data, never layout; each card type has one template. Cards reference art assets by link; image blobs live in storage outside the database (Decided: data-driven SVG renderer + art storage adapter — Pi-local disk by default, R2 via `ART_STORAGE=r2`, ADR 0004). Owned blobs are deleted on clear/replace; `POST /api/art/cleanup` sweeps orphans.
 
 **Live preview**:
 The editor's real-time rendering of the card's working copy. Has two views: 2D (flat face) and 3D (the same face split into parallax planes — art recedes, text pops — tiltable by dragging). (Decided: ADR 0003.)
