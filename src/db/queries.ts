@@ -482,6 +482,16 @@ export type DeckCatalogCard = {
   dinosaur: CardListItem["dinosaur"];
 };
 
+
+/** Distinct art URLs currently referenced by cards (for the orphan sweep). */
+export async function getReferencedArtUrls(): Promise<string[]> {
+  const rows = await db
+    .select({ artUrl: cards.artUrl })
+    .from(cards)
+    .where(sql`${cards.artUrl} is not null`);
+  return [...new Set(rows.map((r) => r.artUrl as string))];
+}
+
 export async function getDeckCatalog(): Promise<DeckCatalogCard[]> {
   const rows = await db
     .select()

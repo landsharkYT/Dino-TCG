@@ -18,7 +18,7 @@ import {
 } from "./schema";
 import { cardSchema, featureSchema } from "@/lib/schemas";
 import { requireDesigner, verifyPassword, setSessionCookie } from "@/lib/auth";
-import { storeArt, sanitizeExt } from "@/lib/art-storage";
+import { storeArt, sanitizeExt, deleteOwnedArt } from "@/lib/art-storage";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -283,13 +283,13 @@ export async function uploadArt(
     return { ok: false, error: "File is not a readable image" };
   }
 
-  const filename = await storeArt(buf, ext);
-  const artUrl = `/art/${filename}`;
+  const artUrl = await storeArt(buf, ext);
 
   if (slug && !slug.startsWith("__")) {
-    const existing = await db.select({ id: cards.id }).from(cards).where(eq(cards.slug, slug)).limit(1);
+    const existing = await db.select({ id: cards.id, artUrl: cards.artUrl }).from(cards).where(eq(cards.slug, slug)).limit(1);
     if (existing.length === 0) return { ok: false, error: "Card not found" };
     await db.update(cards).set({ artUrl }).where(eq(cards.id, existing[0].id));
+    if (existing[0].artUrl) await deleteOwnedArt(existing[0].artUrl);
     revalidatePath("/editor/" + slug);
     revalidatePath("/cards/" + slug);
   }
@@ -299,10 +299,55 @@ export async function uploadArt(
 export async function clearArt(slug: string): Promise<ActionResult> {
   await requireDesigner();
   if (!slug || slug.startsWith("__")) return { ok: true };
+  const existing = await db.select({ artUrl: cards.artUrl }).from(cards).where(eq(cards.slug, slug)).limit(1);
+  if (existing.length === 0) return { ok: false, error: "Card not found" };
   await db.update(cards).set({ artUrl: null, artCrop: null }).where(eq(cards.slug, slug));
+  if (existing[0].artUrl) await deleteOwnedArt(existing[0].artUrl);
   revalidatePath("/editor/" + slug);
   revalidatePath("/cards/" + slug);
   return { ok: true };
+}
+
+const URL_RE = /^https?:\/\//i;
+
+/** Verify the URL is a public http(s) image before accepting it as card art. */
+async function sniffImageUrl(url: string): Promise<string | null> {
+  const res = await fetch(url, { method: "GET", redirect: "follow", signal: AbortSignal.timeout(5000) });
+  if (!res.ok) return "URL did not respond successfully (" + res.status + ")";
+  const contentType = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  if (!contentType.startsWith("image/")) return "URL does not point at an image (" + contentType + ")";
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length === 0) return "URL returned an empty image";
+  if (!sanitizeExt(contentType)) return "Unsupported image type (use PNG, JPEG or WebP)";
+  try {
+    if (contentType === "image/png") {
+      const { PNG } = await import("pngjs");
+      PNG.sync.read(buf);
+    } else if (contentType === "image/jpeg") {
+      const { decode: decodeJpeg } = await import("jpeg-js");
+      decodeJpeg(buf, { useTArray: true });
+    }
+    return null;
+  } catch {
+    return "URL does not point at a readable image";
+  }
+}
+
+export async function setArtUrl(slug: string | null, rawUrl: string): Promise<ActionResult & { artUrl?: string }> {
+  await requireDesigner();
+  const url = rawUrl.trim();
+  if (!URL_RE.test(url) || url.length > 2048) return { ok: false, error: "Enter an http(s) image URL" };
+  const err = await sniffImageUrl(url);
+  if (err) return { ok: false, error: err };
+  if (slug && !slug.startsWith("__")) {
+    const existing = await db.select({ id: cards.id, artUrl: cards.artUrl }).from(cards).where(eq(cards.slug, slug)).limit(1);
+    if (existing.length === 0) return { ok: false, error: "Card not found" };
+    await db.update(cards).set({ artUrl: url }).where(eq(cards.id, existing[0].id));
+    if (existing[0].artUrl && existing[0].artUrl !== url) await deleteOwnedArt(existing[0].artUrl);
+    revalidatePath("/editor/" + slug);
+    revalidatePath("/cards/" + slug);
+  }
+  return { ok: true, artUrl: url };
 }
 
 export async function createFeature(input: unknown): Promise<ActionResult> {
