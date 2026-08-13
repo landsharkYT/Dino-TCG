@@ -204,7 +204,7 @@ export function FaceLayer({
   const fullArt = variant === "full" && !!card.artUrl;
   const bodyTop = 172;
   const artH = hasDino ? 380 : 420;
-  const textGap = 40;
+  const textGap = 58;
 
   const artRect = fullArt
     ? { x: 6, y: 6, w: W - 12, h: H - 12, rx: 28 }
