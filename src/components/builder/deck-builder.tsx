@@ -202,9 +202,6 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
                     </button>
                   )}
                 </div>
-                <p className="mt-1 truncate px-0.5 text-[11px] text-ink">
-                  {c.name} <span className="text-faint">· {c.biomassCost}</span>
-                </p>
               </li>
             );
           })}
