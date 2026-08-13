@@ -18,7 +18,7 @@ export default async function EditCardPage({ params }: PageProps<"/editor/[slug]
   if (!card) notFound();
 
   return (
-    <div>
+    <div className="mx-auto max-w-7xl">
       <h1 className="mb-6 text-2xl font-bold tracking-tight">
         Edit · <span className="text-mute">{card.card.name}</span>
       </h1>

@@ -20,10 +20,10 @@ const STORAGE_KEY = "dinotcg_decklist_v1";
 const ZOOM_KEY = "dinotcg_builder_zoom_v1";
 
 const ZOOM_LEVELS = [
-  { label: "S", cols: "grid-cols-3 gap-3 sm:grid-cols-4 xl:grid-cols-5" },
-  { label: "M", cols: "grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4" },
-  { label: "L", cols: "grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" },
-  { label: "XL", cols: "grid-cols-1 gap-3 sm:grid-cols-2" },
+  { label: "100%", cols: "grid-cols-3 gap-3 sm:grid-cols-4 xl:grid-cols-5" },
+  { label: "125%", cols: "grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4" },
+  { label: "175%", cols: "grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" },
+  { label: "250%", cols: "grid-cols-1 gap-3 sm:grid-cols-2" },
 ];
 
 const inputCls =
@@ -151,7 +151,7 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
       <div>
         <div className="mb-3 grid grid-cols-2 gap-3">
           <input
@@ -192,7 +192,7 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
             >
               −
             </button>
-            <span className="w-8 text-center text-xs font-semibold text-ink">{ZOOM_LEVELS[zoom].label}</span>
+            <span className="w-12 text-center text-xs font-semibold text-ink">{ZOOM_LEVELS[zoom].label}</span>
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(ZOOM_LEVELS.length - 1, z + 1))}

@@ -24,7 +24,7 @@ export default async function EditorPage() {
   const cards = await getEditorCatalog();
 
   return (
-    <div>
+    <div className="mx-auto max-w-7xl">
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Card Editor</h1>

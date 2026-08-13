@@ -13,7 +13,7 @@ export default async function BuilderPage() {
   const cards = await getDeckCatalog();
 
   return (
-    <div>
+    <div className="mx-auto w-full max-w-[1800px]">
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight">Deck Builder</h1>
         <p className="mt-1 text-sm text-mute">

@@ -11,7 +11,7 @@ export default async function NewCardPage() {
   const options = await getEditOptions();
 
   return (
-    <div>
+    <div className="mx-auto max-w-7xl">
       <h1 className="mb-6 text-2xl font-bold tracking-tight">New Card</h1>
       <CardForm
         mode="create"

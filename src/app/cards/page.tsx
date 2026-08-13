@@ -55,7 +55,7 @@ export default async function CardsPage({ searchParams }: PageProps<"/cards">) {
   );
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+    <div className="mx-auto grid max-w-7xl gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
       <aside className="lg:sticky lg:top-4 lg:self-start">
         <FilterForm filters={filters} features={options.features} families={options.families} />
       </aside>
