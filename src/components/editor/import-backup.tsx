@@ -1,0 +1,282 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+
+type DiffRow = {
+  slug?: string;
+  name?: string;
+  action: "add" | "update" | "skip";
+  changes?: { field: string; old: string; next: string }[];
+};
+
+type DiffReport = {
+  schemaVersion: number;
+  exportedAt: string;
+  summary: {
+    cards: { add: number; update: number; skip: number };
+    features: { add: number; update: number; skip: number };
+    families: { add: number; update: number; skip: number };
+    species: { add: number; update: number; skip: number };
+  };
+  cards: DiffRow[];
+  features: DiffRow[];
+  families: DiffRow[];
+  species: DiffRow[];
+};
+
+type Phase = "idle" | "diffing" | "review" | "applying" | "done" | "error";
+
+const actionBadge: Record<string, string> = {
+  add: "bg-emerald-900/60 text-emerald-300",
+  update: "bg-amber-900/60 text-amber-200",
+  skip: "bg-panel-hi text-mute",
+};
+
+const actionLabel: Record<string, string> = {
+  add: "Add",
+  update: "Update",
+  skip: "Skip (newer locally)",
+};
+
+const truncate = (v: string, n = 80) => (v.length > n ? v.slice(0, n) + "…" : v);
+
+export default function ImportBackup() {
+  const router = useRouter();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [fileName, setFileName] = useState("");
+  const [report, setReport] = useState<DiffReport | null>(null);
+  const [error, setError] = useState("");
+  const [applied, setApplied] = useState("");
+  const fileRef = useRef<File | null>(null);
+
+  const start = () => inputRef.current?.click();
+
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    fileRef.current = file;
+    setFileName(file.name);
+    setPhase("diffing");
+    setError("");
+    const body = new FormData();
+    body.append("file", file);
+    try {
+      const res = await fetch("/api/import/backup/diff", { method: "POST", body });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error ?? "Could not read the backup file");
+      setReport(data.report);
+      setPhase("review");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not read the backup file");
+      setPhase("error");
+    }
+  };
+
+  const confirm = async () => {
+    const file = fileRef.current;
+    if (!file) return;
+    setPhase("applying");
+    setError("");
+    const body = new FormData();
+    body.append("file", file);
+    try {
+      const res = await fetch("/api/import/backup/apply", { method: "POST", body });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error ?? "Import failed");
+      const c = data.counts;
+      setApplied(
+        `Imported: ${c.add + c.update} cards written (${c.add} new, ${c.update} updated, ${c.skip} skipped) · ${c.features} features · ${c.species} species · ${c.families} families`,
+      );
+      setPhase("done");
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Import failed");
+      setPhase("error");
+    }
+  };
+
+  const close = () => {
+    setPhase("idle");
+    setReport(null);
+    setError("");
+    setApplied("");
+    if (inputRef.current) inputRef.current.value = "";
+  };
+
+  const sum = report?.summary;
+  const touched =
+    report &&
+    (sum!.cards.add + sum!.cards.update + sum!.features.add + sum!.features.update +
+      sum!.families.add + sum!.families.update + sum!.species.add + sum!.species.update);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={start}
+        className="rounded-md border border-line bg-panel px-4 py-2 text-sm font-medium text-ink hover:bg-panel-hi"
+      >
+        Import backup
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".json,application/json"
+        className="hidden"
+        onChange={(e) => onFile(e.target.files?.[0])}
+      />
+
+      {phase !== "idle" && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={phase === "review" ? undefined : close}>
+          <div
+            className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-line bg-panel"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-line px-5 py-3">
+              <h2 className="font-semibold">Import backup</h2>
+              <button type="button" onClick={close} className="text-sm text-mute hover:text-ink">
+                ✕
+              </button>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+              {phase === "diffing" && <p className="text-sm text-mute">Reading {fileName}…</p>}
+
+              {phase === "review" && report && (
+                <>
+                  <div className="mb-3 rounded-md border border-amber-900/60 bg-amber-900/30 px-3 py-2 text-sm text-amber-200">
+                    This backup will write <b>{touched}</b> rows (cards, features, species, families). Rows
+                    marked skip are newer in this database and stay untouched. Nothing is deleted.
+                  </div>
+
+                  <div className="mb-4 grid grid-cols-2 gap-2 text-xs">
+                    <div className="rounded-md border border-line bg-panel-hi px-3 py-2">
+                      Cards: <b>{sum!.cards.add}</b> new · <b>{sum!.cards.update}</b> updated ·{" "}
+                      <b>{sum!.cards.skip}</b> skipped
+                    </div>
+                    <div className="rounded-md border border-line bg-panel-hi px-3 py-2">
+                      Features: <b>{sum!.features.add}</b> new · <b>{sum!.features.update}</b> updated ·{" "}
+                      <b>{sum!.features.skip}</b> skipped
+                    </div>
+                    <div className="rounded-md border border-line bg-panel-hi px-3 py-2">
+                      Species: <b>{sum!.species.add}</b> new · <b>{sum!.species.update}</b> updated
+                    </div>
+                    <div className="rounded-md border border-line bg-panel-hi px-3 py-2">
+                      Families: <b>{sum!.families.add}</b> new · <b>{sum!.families.update}</b> updated
+                    </div>
+                  </div>
+
+                  {report.cards.length > 0 && (
+                    <table className="mb-4 w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-line text-mute">
+                          <th className="py-1.5 pr-2">Card</th>
+                          <th className="py-1.5">Action</th>
+                          <th className="py-1.5">Changes</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {report.cards.map((c) => (
+                          <tr key={c.slug} className="border-b border-line align-top">
+                            <td className="py-1.5 pr-2 font-medium">{c.name}</td>
+                            <td className="py-1.5">
+                              <span className={`rounded px-1.5 py-0.5 text-[10px] ${actionBadge[c.action]}`}>
+                                {actionLabel[c.action]}
+                              </span>
+                            </td>
+                            <td className="py-1.5 text-mute">
+                              {c.changes && c.changes.length > 0 ? (
+                                <ul className="space-y-0.5">
+                                  {c.changes.map((ch) => (
+                                    <li key={ch.field}>
+                                      <span className="text-ink">{ch.field}</span>:{" "}
+                                      <span className="line-through opacity-70">{truncate(ch.old)}</span> →{" "}
+                                      <span>{truncate(ch.next)}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <span className="opacity-60">
+                                  {c.action === "update" ? "timestamps only" : "—"}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+
+                  <div className="mb-4 space-y-1 text-xs text-mute">
+                    <p>
+                      <b className="text-ink">Features:</b>{" "}
+                      {report.features
+                        .filter((f) => f.action !== "skip")
+                        .map((f) => `${f.name} (${actionLabel[f.action]})`)
+                        .join(", ") || "none"}
+                    </p>
+                    <p>
+                      <b className="text-ink">Species:</b>{" "}
+                      {report.species
+                        .filter((s) => s.action !== "skip")
+                        .map((s) => `${s.name} (${actionLabel[s.action]})`)
+                        .join(", ") || "none"}
+                    </p>
+                    <p>
+                      <b className="text-ink">Families:</b>{" "}
+                      {report.families
+                        .filter((f) => f.action !== "skip")
+                        .map((f) => `${f.name} (${actionLabel[f.action]})`)
+                        .join(", ") || "none"}
+                    </p>
+                  </div>
+                </>
+              )}
+
+              {phase === "applying" && <p className="text-sm text-mute">Applying {fileName}…</p>}
+
+              {phase === "done" && <p className="text-sm text-ink">{applied}</p>}
+
+              {phase === "error" && (
+                <div className="rounded-md border border-red-900/60 bg-red-900/30 px-3 py-2 text-sm text-red-200">
+                  {error}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
+              {phase === "review" && (
+                <>
+                  <button
+                    type="button"
+                    onClick={close}
+                    className="rounded-md border border-line px-4 py-2 text-sm text-mute hover:text-ink"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={confirm}
+                    className="rounded-md bg-[#d7dbe0] px-4 py-2 text-sm font-semibold text-[#1d2126] hover:bg-white"
+                  >
+                    Import {touched} rows
+                  </button>
+                </>
+              )}
+              {(phase === "done" || phase === "error") && (
+                <button
+                  type="button"
+                  onClick={close}
+                  className="rounded-md bg-[#d7dbe0] px-4 py-2 text-sm font-semibold text-[#1d2126] hover:bg-white"
+                >
+                  Close
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

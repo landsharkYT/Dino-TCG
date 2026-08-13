@@ -4,6 +4,7 @@ import { requireDesigner } from "@/lib/auth";
 import { getEditorCatalog } from "@/db/queries";
 import { EditorRowActions } from "@/components/editor/editor-row-actions";
 import { FeatureForm } from "@/components/editor/feature-form";
+import ImportBackup from "@/components/editor/import-backup";
 
 const typeBadge: Record<string, string> = {
   dinosaur: "bg-emerald-900/60 text-emerald-300",
@@ -31,12 +32,27 @@ export default async function EditorPage() {
           <h1 className="text-2xl font-bold tracking-tight">Card Editor</h1>
           <p className="mt-1 text-sm text-mute">{cards.length} cards · drafts are invisible to the public</p>
         </div>
-        <Link
-          href="/editor/new"
-          className="rounded-md bg-[#d7dbe0] px-4 py-2 text-sm font-semibold text-[#1d2126] hover:bg-white"
-        >
-          New card
-        </Link>
+        <div className="flex items-center gap-2">
+          <a
+            href="/api/export/backup"
+            className="rounded-md border border-line bg-panel px-4 py-2 text-sm font-medium text-ink hover:bg-panel-hi"
+          >
+            Export backup
+          </a>
+          <a
+            href="/api/export/csv"
+            className="rounded-md border border-line bg-panel px-4 py-2 text-sm font-medium text-ink hover:bg-panel-hi"
+          >
+            Export csv
+          </a>
+          <ImportBackup />
+          <Link
+            href="/editor/new"
+            className="rounded-md bg-[#d7dbe0] px-4 py-2 text-sm font-semibold text-[#1d2126] hover:bg-white"
+          >
+            New card
+          </Link>
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-line">

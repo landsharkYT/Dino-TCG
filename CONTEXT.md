@@ -125,6 +125,18 @@ _Avoid_: deck (when meaning the artifact)
 **Copy limit**:
 A decklist may contain at most 4 copies of any card. A decklist is exactly 60 cards; there is no sideboard. (Decided: 4-of.)
 
+**Full backup**:
+The single JSON file containing every piece of designer content — cards (with art links, crop windows, card colors, and timestamps), dinosaur stats, card features, the feature catalog, species and species families, and card version history. Art image blobs are never included, only their links.
+_Avoid_: dump, snapshot (as synonyms for the file)
+
+**CSV export**:
+The human-facing flat spreadsheet of the card database — one row per card, features condensed into a single semicolon-joined column. Read-only for humans; never a restore format.
+_Avoid_: backup (for the CSV)
+
+**Backup import**:
+Applying a full backup to the database as a merge: rows keyed by slug (cards, features) or name (species, families) are written only when the backup is newer (newest-wins); nothing is deleted, and a diff with a warning is shown before anything changes. The backup file is its own undo — a bad import is fixed by importing an older backup.
+_Avoid_: restore (which implies wipe semantics)
+
 ## Open domain questions
 
 - "Dinosaur TCG(7).md" Nesting entry says the Hatchling has Pack Animal, contradicting the official rules ("Do not count for Pack Animal"). Official rules win; needs a decision on which doc "Dinosaur TCG(7).md" becomes afterward.
