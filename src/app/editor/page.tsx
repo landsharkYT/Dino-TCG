@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { requireDesigner } from "@/lib/auth";
 import { getEditorCatalog } from "@/db/queries";
+import { EditorRowActions } from "@/components/editor/editor-row-actions";
 import { FeatureForm } from "@/components/editor/feature-form";
 
 const typeBadge: Record<string, string> = {
@@ -47,6 +48,7 @@ export default async function EditorPage() {
               <th className="px-4 py-3">Cost</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3">Updated</th>
+              <th className="px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -68,6 +70,9 @@ export default async function EditorPage() {
                 </td>
                 <td className="px-4 py-2.5 text-mute">
                   {c.updatedAt.toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                </td>
+                <td className="px-4 py-2.5 text-right">
+                  <EditorRowActions slug={c.slug} name={c.name} />
                 </td>
               </tr>
             ))}

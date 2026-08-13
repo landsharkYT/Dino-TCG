@@ -367,6 +367,63 @@ export async function createFeature(input: unknown): Promise<ActionResult> {
   return { ok: true };
 }
 
+export async function duplicateCard(slug: string): Promise<ActionResult & { slug?: string }> {
+  await requireDesigner();
+  const [src] = await db.select().from(cards).where(eq(cards.slug, slug)).limit(1);
+  if (!src) return { ok: false, error: "Card not found" };
+
+  const newSlug = await uniqueSlug(`${src.name} (copy)`);
+
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(cards)
+      .values({
+        slug: newSlug,
+        name: `${src.name} (copy)`,
+        biomassCost: src.biomassCost,
+        cardType: src.cardType,
+        rulesText: src.rulesText,
+        flavorText: src.flavorText,
+        status: "draft",
+        artUrl: src.artUrl,
+        artist: src.artist,
+        artCrop: src.artCrop,
+        cardColor: src.cardColor,
+      })
+      .returning({ id: cards.id });
+
+    const [dino] = await tx.select().from(dinosaurCards).where(eq(dinosaurCards.cardId, src.id)).limit(1);
+    if (dino) {
+      await tx.insert(dinosaurCards).values({
+        cardId: row.id,
+        hp: dino.hp,
+        atk: dino.atk,
+        def: dino.def,
+        size: dino.size,
+        speciesId: dino.speciesId,
+      });
+    }
+
+    const feats = await tx.select().from(cardFeatures).where(eq(cardFeatures.cardId, src.id));
+    if (feats.length > 0) {
+      await tx.insert(cardFeatures).values(feats.map((f) => ({ cardId: row.id, featureId: f.featureId, value: f.value })));
+    }
+  });
+
+  revalidatePath("/cards");
+  revalidatePath("/editor");
+  return { ok: true, slug: newSlug };
+}
+
+export async function deleteCard(slug: string): Promise<ActionResult> {
+  await requireDesigner();
+  const result = await db.delete(cards).where(eq(cards.slug, slug)).returning({ id: cards.id });
+  if (result.length === 0) return { ok: false, error: "Card not found" };
+  revalidatePath("/cards");
+  revalidatePath("/editor");
+  return { ok: true };
+}
+
 async function nextVersionNumber(cardId: string): Promise<number> {
   const rows = await db
     .select({ n: cardVersions.versionNumber })
