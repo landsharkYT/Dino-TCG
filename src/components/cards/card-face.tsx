@@ -76,27 +76,6 @@ export const FRAME_PRESETS: string[] = [
   "#8a4f3f",
 ];
 
-/** Faint card-type emblem drawn behind the text block. */
-function watermarkGlyph(cardType: string, color: string) {
-  switch (cardType) {
-    case "dinosaur":
-      return <path d="M -62 -42 C -30 -12 -30 20 -52 44 M 0 -42 C 0 -8 0 22 0 52 M 62 -42 C 30 -12 30 20 52 44" />;
-    case "instant":
-      return <path d="M 6 -92 L -58 14 L -6 14 L -24 96 L 62 -24 L 10 -24 Z" fill={color} stroke="none" />;
-    case "adaptation":
-      return (
-        <>
-          <path d="M 0 96 C -80 48 -92 -34 0 -92 C 92 -34 80 48 0 96 Z" />
-          <path d="M 0 84 L 0 -66" strokeWidth="7" />
-        </>
-      );
-    default:
-      return (
-        <path d="M 4 0 C 4 6 2 8 0 8 C -8 8 -14 2 -14 -8 C -14 -18 -6 -26 8 -26 C 22 -26 32 -16 32 0 C 32 20 16 34 -6 34 C -30 34 -50 16 -50 -8 C -50 -36 -28 -58 6 -58" />
-      );
-  }
-}
-
 const FRAME: Record<string, { bg: string; border: string; title: string; text: string }> = {
   dinosaur: { bg: "#123724", border: "#2f7d4f", title: "#e8f5ec", text: "#e2efe6" },
   instant: { bg: "#3a2c10", border: "#b98a2f", title: "#fdf3e0", text: "#f6ead2" },
@@ -261,7 +240,8 @@ export function FaceLayer({
   const textFontSize = 26;
   const perLine = textFontSize + 8;
   const textX = pad + 14;
-  const textMaxWidth = innerW - 28;
+  const bodyX = pad + 24;
+  const textMaxWidth = innerW - 48;
 
   const traits = (card.features ?? []).filter((f) => f.kind === "trait" || f.kind === "both");
   const keywords = (card.features ?? []).filter((f) => f.kind !== "trait" && f.kind !== "both");
@@ -429,19 +409,6 @@ export function FaceLayer({
           strokeOpacity="0.5"
         />
       )}
-      {hasTextBlock && (
-        <g
-          opacity="0.14"
-          fill="none"
-          stroke={frame.border}
-          strokeWidth="13"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          transform={`translate(${W / 2} ${(textBox.y + textBox.y + textBox.h) / 2})`}
-        >
-          {watermarkGlyph(card.cardType, frame.border)}
-        </g>
-      )}
       {!card.artUrl && (
         <text x={W / 2} y={bodyTop + artH / 2 + 10} textAnchor="middle" fontSize="28" fill={frame.text} opacity="0.5" fontStyle="italic">
           no art
@@ -513,16 +480,16 @@ export function FaceLayer({
 
   const front = (
     <>
-      <text x={textX} y={typeY} fontSize={textFontSize} fontWeight="700" letterSpacing="1" fill={frame.title}>
+      <text x={bodyX} y={typeY} fontSize={textFontSize} fontWeight="700" letterSpacing="1" fill={frame.title}>
         {card.cardType[0].toUpperCase()}
         {card.cardType.slice(1)}
       </text>
       {featureCount > 0 && (
         <>
           {traitLines.length > 0 && (
-            <text x={textX} y={typeY + perLine} fontSize={textFontSize} fontWeight="400" fill={frame.text}>
+            <text x={bodyX} y={typeY + perLine} fontSize={textFontSize} fontWeight="400" fill={frame.text}>
               {traitLines.map((line, i) => (
-                <tspan key={i} x={textX} dy={i === 0 ? 0 : perLine}>
+                <tspan key={i} x={bodyX} dy={i === 0 ? 0 : perLine}>
                   {line}
                 </tspan>
               ))}
@@ -530,35 +497,35 @@ export function FaceLayer({
           )}
           {keywordLines.length > 0 && (
             <text
-              x={textX}
+              x={bodyX}
               y={typeY + perLine + traitLines.length * perLine}
               fontSize={textFontSize}
               fontWeight="400"
               fill={frame.text}
             >
               {keywordLines.map((line, i) => (
-                <tspan key={i} x={textX} dy={i === 0 ? 0 : perLine}>
+                <tspan key={i} x={bodyX} dy={i === 0 ? 0 : perLine}>
                   {line}
                 </tspan>
               ))}
             </text>
           )}
-          <line x1={pad + 14} y1={rulesY - 34} x2={W - pad - 14} y2={rulesY - 34} stroke={frame.border} strokeWidth="2" opacity="0.55" />
+          <line x1={bodyX} y1={rulesY - 34} x2={W - bodyX} y2={rulesY - 34} stroke={frame.border} strokeWidth="2" opacity="0.55" />
         </>
       )}
       {ellipsized.length > 0 && (
-        <text x={textX} y={rulesY} fontSize={textFontSize} fill={frame.text}>
+        <text x={bodyX} y={rulesY} fontSize={textFontSize} fill={frame.text}>
           {ellipsized.map((line, i) => (
-            <tspan key={i} x={textX} dy={i === 0 ? 0 : perLine}>
+            <tspan key={i} x={bodyX} dy={i === 0 ? 0 : perLine}>
               {line}
             </tspan>
           ))}
         </text>
       )}
       {flavorLines.length > 0 && (
-        <text x={textX} y={flavorY} fontSize="22" fontStyle="italic" fill={frame.text} opacity="0.75">
+        <text x={bodyX} y={flavorY} fontSize="22" fontStyle="italic" fill={frame.text} opacity="0.75">
           {flavorLines.slice(0, 4).map((line, i) => (
-            <tspan key={i} x={textX} dy={i === 0 ? 0 : 30}>
+            <tspan key={i} x={bodyX} dy={i === 0 ? 0 : 30}>
               {line}
             </tspan>
           ))}
