@@ -30,7 +30,7 @@ export function CardList({ items }: { items: CardListItem[] }) {
           <Link
             href={`/cards/${card.slug}`}
             className="group block transition-opacity hover:opacity-90"
-            title={`${card.name} — ${dinosaur ? `${dinosaur.atk}/${dinosaur.def} · size ${dinosaur.size}` : card.rulesText ?? ""}`}
+            data-tip={`${card.name} — ${dinosaur ? `${dinosaur.atk}/${dinosaur.def} · size ${dinosaur.size}` : card.rulesText ?? ""}`}
           >
             <div className="overflow-hidden rounded-md border border-line bg-panel transition group-hover:border-line-strong">
               <CardFaceSvg card={{ ...card, features, dinosaur } as CardFace} className="block w-full" />

@@ -6,6 +6,10 @@ import { useRouter } from "next/navigation";
 import { FacePreview, type FrameKind } from "@/components/editor/face-preview";
 import { FRAME_PRESETS, type CardFace } from "@/components/cards/card-face";
 import { CropUploader, type CropBox } from "@/components/editor/crop-uploader";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ColorPickerButton } from "@/components/ui/color-picker";
+import { Dropdown } from "@/components/ui/dropdown";
+import { ResizableTextarea } from "@/components/ui/resizable-textarea";
 import { changeCardStatus, createCard, saveCardVersion, updateCard } from "@/db/actions";
 import type { CardEditDTO } from "@/db/queries";
 import { CARD_TYPES } from "@/lib/schemas";
@@ -199,17 +203,12 @@ export function CardForm({
         <div className="grid grid-cols-2 gap-3">
           <label className={labelCls}>
             Card type
-            <select
-              className={inputCls}
+            <Dropdown
               value={form.cardType}
-              onChange={(e) => set("cardType", e.target.value)}
-            >
-              {CARD_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t[0].toUpperCase() + t.slice(1)}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => set("cardType", v)}
+              options={CARD_TYPES.map((t) => ({ value: t, label: t[0].toUpperCase() + t.slice(1) }))}
+              triggerClassName={inputCls}
+            />
           </label>
           <label className={labelCls}>
             Biomass cost
@@ -233,35 +232,11 @@ export function CardForm({
               className={`rounded-md border px-2.5 py-1.5 text-xs ${
                 form.cardColor === "" ? "border-line-strong bg-panel-hi text-ink" : "border-line text-mute hover:text-ink"
               }`}
-              title="Use the palette of the card type"
+              data-tip="Use the palette of the card type"
             >
               Type default
             </button>
-            {FRAME_PRESETS.map((hex) => (
-              <button
-                key={hex}
-                type="button"
-                onClick={() => set("cardColor", hex)}
-                aria-label={`Color ${hex}`}
-                className={`h-7 w-7 rounded-full border-2 ${
-                  form.cardColor === hex ? "border-white" : "border-transparent"
-                }`}
-                style={{ backgroundColor: hex }}
-              />
-            ))}
-            <label className="relative h-7 w-7 cursor-pointer overflow-hidden rounded-full border border-line">
-              <input
-                type="color"
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                value={form.cardColor || "#2f7d4f"}
-                onChange={(e) => set("cardColor", e.target.value)}
-                aria-label="Custom color"
-              />
-              <span
-                className="absolute inset-0 block rounded-full"
-                style={{ background: form.cardColor || "conic-gradient(red, yellow, lime, cyan, blue, magenta, red)" }}
-              />
-            </label>
+            <ColorPickerButton presets={FRAME_PRESETS} value={form.cardColor} onSelect={(hex) => set("cardColor", hex)} />
           </div>
         </div>
 
@@ -307,25 +282,20 @@ export function CardForm({
             </label>
             <label className={labelCls}>
               Species family
-              <select
-                className={inputCls}
+              <Dropdown
                 value={form.speciesFamilyId}
-                onChange={(e) => set("speciesFamilyId", e.target.value)}
-              >
-                {families.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => set("speciesFamilyId", v)}
+                options={families.map((f) => ({ value: f.id, label: f.name }))}
+                triggerClassName={inputCls}
+              />
             </label>
           </div>
         )}
 
         <label className={labelCls}>
           Rules text
-          <textarea
-            className={`${inputCls} min-h-24 resize-y`}
+          <ResizableTextarea
+            className={`${inputCls} min-h-24`}
             value={form.rulesText}
             onChange={(e) => set("rulesText", e.target.value)}
           />
@@ -333,8 +303,9 @@ export function CardForm({
 
         <label className={labelCls}>
           Flavor text
-          <textarea
-            className={`${inputCls} min-h-16 resize-y`}
+          <ResizableTextarea
+            className={`${inputCls} min-h-16`}
+            minHeight={64}
             value={form.flavorText}
             onChange={(e) => set("flavorText", e.target.value)}
           />
@@ -351,10 +322,12 @@ export function CardForm({
             {listByKind("trait").map((f) => {
               const sel = featuresSel.find((s) => s.featureId === f.id);
               return (
-                <label key={f.id} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-field">
-                  <input type="checkbox" checked={!!sel} onChange={() => toggleFeature(f)} className="accent-ink" />
-                  <span className="flex-1 text-ink">{f.name}</span>
-                </label>
+                <Checkbox
+                  key={f.id}
+                  checked={!!sel}
+                  onChange={() => toggleFeature(f)}
+                  label={<span className="text-ink">{f.name}</span>}
+                />
               );
             })}
             {listByKind("trait").length === 0 && (
@@ -375,20 +348,24 @@ export function CardForm({
             {listByKind("keyword").map((f) => {
               const sel = featuresSel.find((s) => s.featureId === f.id);
               return (
-                <label key={f.id} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-field">
-                  <input type="checkbox" checked={!!sel} onChange={() => toggleFeature(f)} className="accent-ink" />
-                  <span className="flex-1 text-ink">{f.name}</span>
-                  {f.valueSupported && sel && (
-                    <input
-                      className="w-16 rounded border border-line bg-field px-1.5 py-0.5 text-sm"
-                      type="number"
-                      min={1}
-                      placeholder="value"
-                      value={sel.value}
-                      onChange={(e) => setFeatureValue(f.id, e.target.value)}
-                    />
-                  )}
-                </label>
+                <Checkbox
+                  key={f.id}
+                  checked={!!sel}
+                  onChange={() => toggleFeature(f)}
+                  label={<span className="text-ink">{f.name}</span>}
+                  trailing={
+                    f.valueSupported && sel ? (
+                      <input
+                        className="w-16 rounded border border-line bg-field px-1.5 py-0.5 text-sm"
+                        type="number"
+                        min={1}
+                        placeholder="value"
+                        value={sel.value}
+                        onChange={(e) => setFeatureValue(f.id, e.target.value)}
+                      />
+                    ) : undefined
+                  }
+                />
               );
             })}
             {listByKind("keyword").length === 0 && (
@@ -401,7 +378,7 @@ export function CardForm({
           <button
             onClick={doSave}
             disabled={saving}
-            className="rounded-md bg-[#d7dbe0] px-5 py-2 text-sm font-semibold text-[#1d2126] hover:bg-white disabled:opacity-50"
+            className="rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-ink hover:bg-white disabled:opacity-50"
           >
             {saving ? "Saving…" : mode === "create" ? "Create card" : "Save changes"}
           </button>

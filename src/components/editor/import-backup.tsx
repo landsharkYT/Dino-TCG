@@ -45,12 +45,12 @@ const truncate = (v: string, n = 80) => (v.length > n ? v.slice(0, n) + "…" : 
 
 export default function ImportBackup() {
   const router = useRouter();
-  const inputRef = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [fileName, setFileName] = useState("");
   const [report, setReport] = useState<DiffReport | null>(null);
   const [error, setError] = useState("");
   const [applied, setApplied] = useState("");
+  const [dragOver, setDragOver] = useState(false);
   const fileRef = useRef<File | null>(null);
   const checkpointRef = useRef<string | null>(null);
   const [checkpoints, setCheckpoints] = useState<CheckpointMeta[] | null>(null);
@@ -144,8 +144,9 @@ export default function ImportBackup() {
     setError("");
     setApplied("");
     setCheckpoints(null);
+    setDragOver(false);
     checkpointRef.current = null;
-    if (inputRef.current) inputRef.current.value = "";
+    fileRef.current = null;
   };
 
   const sum = report?.summary;
@@ -163,16 +164,14 @@ export default function ImportBackup() {
       >
         Import backup
       </button>
-      <input
-        ref={inputRef}
-        type="file"
-        accept=".json,application/json"
-        className="hidden"
-        onChange={(e) => onFile(e.target.files?.[0])}
-      />
-
       {phase !== "idle" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={phase === "review" ? undefined : close}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          onClick={(e) => {
+            if (phase === "review" || phase === "applying") return;
+            if (e.target === e.currentTarget) close();
+          }}
+        >
           <div
             className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-line bg-panel"
             onClick={(e) => e.stopPropagation()}
@@ -188,16 +187,31 @@ export default function ImportBackup() {
               {phase === "pick" && (
                 <div className="space-y-6">
                   <div>
-                    <button
-                      type="button"
-                      onClick={() => inputRef.current?.click()}
-                      className="rounded-md border border-line bg-panel-hi px-4 py-2 text-sm font-medium text-ink hover:bg-panel"
+                    <div
+                      data-dropzone="backup"
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setDragOver(true);
+                      }}
+                      onDragLeave={(e) => {
+                        if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+                        e.preventDefault();
+                        setDragOver(false);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setDragOver(false);
+                        onFile(e.dataTransfer.files?.[0]);
+                      }}
+                      className={`flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-6 py-10 text-center transition ${
+                        dragOver ? "border-line-strong bg-panel-hi" : "border-line"
+                      }`}
                     >
-                      Upload a backup file…
-                    </button>
-                    <p className="mt-1 text-xs text-mute">
-                      A full backup exported from another machine (carries the complete version history).
-                    </p>
+                      <p className="text-sm font-medium text-ink">Drop a backup file here</p>
+                      <p className="text-xs text-mute">
+                        A full backup exported from another machine (carries the complete version history).
+                      </p>
+                    </div>
                   </div>
 
                   <div>
@@ -359,7 +373,7 @@ export default function ImportBackup() {
                   <button
                     type="button"
                     onClick={confirm}
-                    className="rounded-md bg-[#d7dbe0] px-4 py-2 text-sm font-semibold text-[#1d2126] hover:bg-white"
+                    className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-ink hover:bg-white"
                   >
                     Import {touched} rows
                   </button>
@@ -369,7 +383,7 @@ export default function ImportBackup() {
                 <button
                   type="button"
                   onClick={close}
-                  className="rounded-md bg-[#d7dbe0] px-4 py-2 text-sm font-semibold text-[#1d2126] hover:bg-white"
+                  className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-ink hover:bg-white"
                 >
                   Close
                 </button>

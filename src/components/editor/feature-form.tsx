@@ -4,6 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { createFeature } from "@/db/actions";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dropdown } from "@/components/ui/dropdown";
+import { ResizableTextarea } from "@/components/ui/resizable-textarea";
 import { FEATURE_GROUPS, FEATURE_KINDS } from "@/lib/schemas";
 
 const inputCls =
@@ -64,26 +67,26 @@ export function FeatureForm() {
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-mute">
           Kind
-          <select className={inputCls} value={kind} onChange={(e) => setKind(e.target.value as never)}>
-            {FEATURE_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </select>
+          <Dropdown
+            value={kind}
+            onChange={(v) => setKind(v as never)}
+            options={FEATURE_KINDS.map((k) => ({ value: k, label: k }))}
+            triggerClassName={inputCls}
+          />
         </label>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1 text-xs font-medium text-mute">
           Exclusivity group
-          <select className={inputCls} value={group} onChange={(e) => setGroup(e.target.value)}>
-            <option value="">None</option>
-            {FEATURE_GROUPS.map((g) => (
-              <option key={g} value={g}>
-                {g}
-              </option>
-            ))}
-          </select>
+          <Dropdown
+            value={group}
+            onChange={setGroup}
+            options={[
+              { value: "", label: "None" },
+              ...FEATURE_GROUPS.map((g) => ({ value: g, label: g })),
+            ]}
+            triggerClassName={inputCls}
+          />
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-mute">
           Aliases (comma-separated)
@@ -92,16 +95,22 @@ export function FeatureForm() {
       </div>
       <label className="flex flex-col gap-1 text-xs font-medium text-mute">
         Canonical rules text
-        <textarea className={`${inputCls} min-h-16 resize-y`} value={behaviorText} onChange={(e) => setBehaviorText(e.target.value)} />
+        <ResizableTextarea
+          className={`${inputCls} min-h-16`}
+          minHeight={64}
+          value={behaviorText}
+          onChange={(e) => setBehaviorText(e.target.value)}
+        />
       </label>
-      <label className="flex items-center gap-2 text-sm text-ink">
-        <input type="checkbox" checked={valueSupported} onChange={(e) => setValueSupported(e.target.checked)} className="accent-ink" />
-        Takes a numeric value (e.g. Venomous 3)
-      </label>
+      <Checkbox
+        checked={valueSupported}
+        onChange={setValueSupported}
+        label="Takes a numeric value (e.g. Venomous 3)"
+      />
       <button
         onClick={submit}
         disabled={saving || !name.trim()}
-        className="rounded-md bg-[#d7dbe0] px-4 py-1.5 text-sm font-semibold text-[#1d2126] hover:bg-white disabled:opacity-50"
+        className="rounded-md bg-primary px-4 py-1.5 text-sm font-semibold text-primary-ink hover:bg-white disabled:opacity-50"
       >
         {saving ? "Saving…" : "Add feature"}
       </button>

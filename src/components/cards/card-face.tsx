@@ -582,7 +582,7 @@ export function FaceLayer({
           {mid}
           {front}
           {holoSheen && (
-            <g mask={`url(#${finishMaskId})`}>
+            <g mask={`url(#${holo === "reverse" ? maskId : finishMaskId})`}>
               <rect
                 x="6" y="6" width={W - 12} height={H - 12} rx="28"
                 fill={`url(#holo-sheen-${holo === "reverse" ? "reverse" : holoSheen.tone}-${uid})`}

@@ -50,7 +50,7 @@ export default async function EditorPage() {
           <CheckpointButton />
           <Link
             href="/editor/new"
-            className="rounded-md bg-[#d7dbe0] px-4 py-2 text-sm font-semibold text-[#1d2126] hover:bg-white"
+            className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-ink hover:bg-white"
           >
             New card
           </Link>

@@ -55,22 +55,24 @@ export default async function CardsPage({ searchParams }: PageProps<"/cards">) {
   );
 
   return (
-    <div className="mx-auto grid max-w-[1800px] gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-      <aside className="lg:sticky lg:top-4 lg:self-start">
-        <FilterForm filters={filters} features={options.features} families={options.families} />
-      </aside>
+    <div className="mx-auto max-w-[1800px]">
+      <div className="mb-6 flex items-baseline justify-between gap-4">
+        <h1 className="text-2xl font-bold tracking-tight">Card Database</h1>
+        <p className="shrink-0 text-xs text-faint">
+          {result.total} card{result.total === 1 ? "" : "s"}
+        </p>
+      </div>
 
-      <div>
-        <div className="mb-4 flex items-baseline justify-between gap-4">
-          <h1 className="text-xl font-bold tracking-tight text-ink">Card Database</h1>
-          <p className="shrink-0 text-xs text-faint">
-            {result.total} card{result.total === 1 ? "" : "s"}
-          </p>
+      <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+        <aside className="lg:sticky lg:top-4 lg:self-start">
+          <FilterForm filters={filters} features={options.features} families={options.families} />
+        </aside>
+
+        <div className="min-w-0">
+          <CardList items={result.items} />
+
+          <Pagination filters={filters} page={result.page} pages={result.pages} total={result.total} />
         </div>
-
-        <CardList items={result.items} />
-
-        <Pagination filters={filters} page={result.page} pages={result.pages} total={result.total} />
       </div>
     </div>
   );

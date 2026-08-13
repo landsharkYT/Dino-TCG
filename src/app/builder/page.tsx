@@ -18,7 +18,8 @@ export default async function BuilderPage() {
         <h1 className="text-2xl font-bold tracking-tight">Deck Builder</h1>
         <p className="mt-1 text-sm text-mute">
           Build a decklist of exactly 60 cards, with no more than 4 of any single card.
-          Saved in this browser; the URL is your share link.
+          Name each deck and save it in this browser. The URL is the current deck's share link, and Export writes any
+          deck to a small JSON file.
         </p>
       </div>
 

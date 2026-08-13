@@ -18,7 +18,7 @@ const ETCH_DEPTH = 16;
 
 const segment = (active: boolean) =>
   active
-    ? "rounded-[6px] bg-[#d7dbe0] px-3 py-1.5 text-sm font-semibold text-[#1d2126] disabled:opacity-40"
+    ? "rounded-[6px] bg-primary px-3 py-1.5 text-sm font-semibold text-primary-ink disabled:opacity-40"
     : "rounded-[6px] px-3 py-1.5 text-sm text-mute hover:text-ink disabled:opacity-40";
 
 export function FacePreview({
@@ -198,7 +198,7 @@ export function FacePreview({
             disabled={frameKind === "full"}
             className={segment(finish === "reverse")}
             aria-pressed={finish === "reverse"}
-            title={frameKind === "full" ? "Reverse holo is unavailable in the Full art frame" : undefined}
+            data-tip={frameKind === "full" ? "Reverse holo is unavailable in the Full art frame" : undefined}
           >
             Reverse holo
           </button>
@@ -226,7 +226,7 @@ export function FacePreview({
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onDoubleClick={mode === "3d" ? reset : undefined}
-        title={mode === "3d" ? "Drag to tilt · double-click to reset" : undefined}
+        data-tip={mode === "3d" ? "Drag to tilt · double-click to reset" : undefined}
       >
         {mode === "3d" ? (
           <div

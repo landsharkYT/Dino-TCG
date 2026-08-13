@@ -1,13 +1,15 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { deleteCard, duplicateCard } from "@/db/actions";
 
 export function EditorRowActions({ slug, name }: { slug: string; name: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [confirming, setConfirming] = useState(false);
 
   const onDuplicate = () => {
     startTransition(async () => {
@@ -18,7 +20,6 @@ export function EditorRowActions({ slug, name }: { slug: string; name: string })
   };
 
   const onDelete = () => {
-    if (!window.confirm(`Delete “${name}”? This can’t be undone.`)) return;
     startTransition(async () => {
       const result = await deleteCard(slug);
       router.refresh();
@@ -35,7 +36,7 @@ export function EditorRowActions({ slug, name }: { slug: string; name: string })
         type="button"
         onClick={onDuplicate}
         disabled={pending}
-        title={`Duplicate ${name}`}
+        data-tip={`Duplicate ${name}`}
         aria-label={`Duplicate ${name}`}
         className="rounded border border-line px-2 py-1 text-xs text-mute hover:bg-white/5 hover:text-ink disabled:opacity-30"
       >
@@ -43,14 +44,28 @@ export function EditorRowActions({ slug, name }: { slug: string; name: string })
       </button>
       <button
         type="button"
-        onClick={onDelete}
+        onClick={() => setConfirming(true)}
         disabled={pending}
-        title={`Delete ${name}`}
+        data-tip={`Delete ${name}`}
         aria-label={`Delete ${name}`}
         className="rounded border border-line px-2 py-1 text-xs text-mute hover:bg-red-950/40 hover:text-red-300 disabled:opacity-30"
       >
         Delete
       </button>
+      <ConfirmDialog
+        open={confirming}
+        title="Delete card"
+        message={
+          <>
+            Delete <span className="font-semibold text-ink">“{name}”</span>? This can't be undone.
+          </>
+        }
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          setConfirming(false);
+          onDelete();
+        }}
+      />
     </div>
   );
 }

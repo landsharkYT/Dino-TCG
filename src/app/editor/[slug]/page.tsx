@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { CardForm } from "@/components/editor/card-form";
+import { Disclosure } from "@/components/ui/disclosure";
 import { requireDesigner } from "@/lib/auth";
 import { getCardForEdit, getCardVersions, getEditOptions } from "@/db/queries";
 
@@ -39,12 +40,12 @@ export default async function EditCardPage({ params }: PageProps<"/editor/[slug]
           </h2>
           <div className="space-y-2">
             {versions.map((v) => (
-              <details
+              <Disclosure
                 key={v.versionNumber}
                 className="rounded-lg border border-line bg-panel px-4 py-2.5"
-              >
-                <summary className="cursor-pointer text-sm text-ink">
-                  <span className="font-semibold text-ink">v{v.versionNumber}</span>
+                summary={
+                  <span className="text-sm text-ink">
+                    <span className="font-semibold text-ink">v{v.versionNumber}</span>
                   <span
                     className={`ml-2 rounded-full px-2 py-0.5 text-xs ${
                       v.trigger === "status_transition"
@@ -63,11 +64,13 @@ export default async function EditCardPage({ params }: PageProps<"/editor/[slug]
                       minute: "2-digit",
                     })}
                   </span>
-                </summary>
+                  </span>
+                }
+              >
                 <pre className="mt-2 max-h-64 overflow-auto rounded bg-field p-3 text-xs text-mute">
                   {JSON.stringify(v.data, null, 2)}
                 </pre>
-              </details>
+              </Disclosure>
             ))}
           </div>
         </div>

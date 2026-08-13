@@ -33,6 +33,7 @@ export function CropUploader({
   artWindow: { w: number; h: number };
 }) {
   const [busy, setBusy] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [urlDraft, setUrlDraft] = useState("");
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
@@ -305,16 +306,39 @@ export function CropUploader({
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="cursor-pointer rounded-md border border-line bg-panel-hi px-3 py-1.5 text-sm text-ink hover:bg-panel-hi">
-          {busy ? "Uploading…" : artUrl ? "Replace art" : "Upload art"}
-          <input
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="hidden"
-            disabled={busy}
-            onChange={(e) => onFile(e.target.files?.[0])}
-          />
-        </label>
+        <div
+          data-dropzone="art"
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (!busy) setDragOver(true);
+          }}
+          onDragLeave={(e) => {
+            if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+            e.preventDefault();
+            setDragOver(false);
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOver(false);
+            if (!busy) onFile(e.dataTransfer.files?.[0]);
+          }}
+          onPaste={(e) => {
+            const f = e.clipboardData?.files?.[0];
+            if (f && (f.type === "image/png" || f.type === "image/jpeg" || f.type === "image/webp") && !busy) {
+              e.preventDefault();
+              void onFile(f);
+            }
+          }}
+          className={`cursor-pointer rounded-md border border-dashed px-3 py-1.5 text-sm transition ${
+            busy
+              ? "border-line text-mute"
+              : dragOver
+                ? "border-line-strong bg-panel-hi text-ink"
+                : "border-line bg-panel-hi text-ink hover:bg-panel-hi"
+          }`}
+        >
+          {busy ? "Uploading…" : artUrl ? "Drop to replace art" : "Drop art here"}
+        </div>
         {artUrl && (
           <button
             type="button"

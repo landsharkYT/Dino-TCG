@@ -50,7 +50,7 @@ export function LoginForm() {
         <button
           onClick={submit}
           disabled={busy || !username || !password}
-          className="w-full rounded-md bg-[#d7dbe0] px-4 py-2 text-sm font-semibold text-[#1d2126] hover:bg-white disabled:opacity-50"
+          className="w-full rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-ink hover:bg-white disabled:opacity-50"
         >
           {busy ? "Logging in…" : "Log in"}
         </button>

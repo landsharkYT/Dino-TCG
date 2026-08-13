@@ -34,7 +34,7 @@ export default async function Home() {
 
       <Link
         href="/cards"
-        className="mt-10 inline-block rounded bg-[#d7dbe0] px-6 py-3 text-sm font-semibold text-[#1d2126] hover:bg-white"
+        className="mt-10 inline-block rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-ink hover:bg-white"
       >
         Browse the card database
       </Link>

@@ -1,6 +1,8 @@
 import { CARD_TYPES } from "@/lib/schemas";
 import Link from "next/link";
 
+import { Dropdown } from "@/components/ui/dropdown";
+
 export type FilterNames = "q" | "type" | "costMin" | "costMax" | "sizeMin" | "sizeMax" | "feature" | "family" | "sort" | "page";
 
 export type FilterState = Partial<Record<FilterNames, string>>;
@@ -38,14 +40,15 @@ export function FilterForm({
         </label>
         <label className="flex flex-col gap-1">
           <span className={labelCls}>Card type</span>
-          <select name="type" defaultValue={filters.type ?? ""} className={inputCls}>
-            <option value="">Any type</option>
-            {CARD_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {t[0].toUpperCase() + t.slice(1)}
-              </option>
-            ))}
-          </select>
+          <Dropdown
+            name="type"
+            value={filters.type ?? ""}
+            options={[
+              { value: "", label: "Any type" },
+              ...CARD_TYPES.map((t) => ({ value: t, label: t[0].toUpperCase() + t.slice(1) })),
+            ]}
+            triggerClassName={inputCls}
+          />
         </label>
         <div className="grid grid-cols-2 gap-2">
           <label className="flex flex-col gap-1">
@@ -69,39 +72,46 @@ export function FilterForm({
         </div>
         <label className="flex flex-col gap-1">
           <span className={labelCls}>Keyword / trait</span>
-          <select name="feature" defaultValue={filters.feature ?? ""} className={inputCls}>
-            <option value="">Any</option>
-            {features.map((f) => (
-              <option key={f.slug} value={f.slug}>
-                {f.name}
-              </option>
-            ))}
-          </select>
+          <Dropdown
+            name="feature"
+            value={filters.feature ?? ""}
+            options={[
+              { value: "", label: "Any" },
+              ...features.map((f) => ({ value: f.slug, label: f.name })),
+            ]}
+            triggerClassName={inputCls}
+          />
         </label>
         <label className="flex flex-col gap-1">
           <span className={labelCls}>Species family</span>
-          <select name="family" defaultValue={filters.family ?? ""} className={inputCls}>
-            <option value="">Any</option>
-            {families.map((fam) => (
-              <option key={fam.slug} value={fam.slug}>
-                {fam.name}
-              </option>
-            ))}
-          </select>
+          <Dropdown
+            name="family"
+            value={filters.family ?? ""}
+            options={[
+              { value: "", label: "Any" },
+              ...families.map((fam) => ({ value: fam.slug, label: fam.name })),
+            ]}
+            triggerClassName={inputCls}
+          />
         </label>
         <label className="flex flex-col gap-1">
           <span className={labelCls}>Sort</span>
-          <select name="sort" defaultValue={filters.sort ?? "name"} className={inputCls}>
-            <option value="name">Name</option>
-            <option value="cost">Cost</option>
-            <option value="type">Type</option>
-          </select>
+          <Dropdown
+            name="sort"
+            value={filters.sort ?? "name"}
+            options={[
+              { value: "name", label: "Name" },
+              { value: "cost", label: "Cost" },
+              { value: "type", label: "Type" },
+            ]}
+            triggerClassName={inputCls}
+          />
         </label>
       </div>
       <div className="mt-3 flex gap-2">
         <button
           type="submit"
-          className="flex-1 rounded bg-[#d7dbe0] px-4 py-1.5 text-sm font-semibold text-[#1d2126] hover:bg-white"
+          className="flex-1 rounded-md bg-primary px-4 py-1.5 text-sm font-semibold text-primary-ink hover:bg-white"
         >
           Filter
         </button>

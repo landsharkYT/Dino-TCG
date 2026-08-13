@@ -45,7 +45,7 @@ export default function CheckpointButton() {
       type="button"
       onClick={save}
       disabled={state === "saving" || state === "saved"}
-      title={state === "no-changes" ? "The content matches the last checkpoint" : undefined}
+      data-tip={state === "no-changes" ? "The content matches the last checkpoint" : undefined}
       className={`rounded-md border px-4 py-2 text-sm font-medium ${
         state === "no-changes"
           ? "cursor-not-allowed border-line bg-panel text-mute opacity-70"
