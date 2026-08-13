@@ -79,7 +79,7 @@ export function CropUploader({
 
   const fitBox = (c: CropBox): PxBox => {
     const b = cropToPx(c);
-    const { vw, vh } = view();
+    const { vw } = view();
     const w = Math.min(b.w, vw);
     const h = w / aspect;
     const cx = clamp(b.x + b.w / 2, w / 2, Math.max(w / 2, (nat?.w ?? 1) - w / 2));
@@ -100,11 +100,9 @@ export function CropUploader({
   };
 
   const viewPoint = (c: PxPoint, rect: { width: number; height: number }) => {
-    const { vx0, vy0, vw, vh } = view();
-    return {
-      x: ((c.x - vx0) / vw) * rect.width,
-      y: ((c.y - vy0) / vh) * rect.height,
-    };
+    const sw = nat?.w ?? 1;
+    const sh = nat?.h ?? 1;
+    return { x: (c.x / sw) * rect.width, y: (c.y / sh) * rect.height };
   };
 
   const solve = (anchor: PxPoint, ptr: PxPoint): PxBox => {
@@ -301,7 +299,8 @@ export function CropUploader({
   };
 
   const fitted = artUrl && nat ? fitBox(crop ?? containMax(nat.w, nat.h)) : null;
-  const { vx0, vy0, vw, vh } = view();
+  const sw = nat?.w ?? 1;
+  const sh = nat?.h ?? 1;
 
   return (
     <div>
@@ -368,8 +367,8 @@ export function CropUploader({
           <div
             ref={surfaceRef}
             style={{
-              aspectRatio: String(aspect),
-              width: `min(100%, ${(MAX_SURFACE_H * aspect).toFixed(1)}px)`,
+              aspectRatio: String(nat ? nat.w / nat.h : aspect),
+              width: `min(100%, ${(MAX_SURFACE_H * (nat ? nat.w / nat.h : aspect)).toFixed(1)}px)`,
               marginInline: "auto",
             }}
             className={`relative w-full select-none touch-none overflow-hidden rounded-lg border border-line bg-black ${
@@ -394,35 +393,35 @@ export function CropUploader({
               <>
                 <div
                   className="absolute bg-black/60"
-                  style={{ left: 0, top: 0, width: "100%", height: `${((fitted.y - vy0) / vh) * 100}%` }}
+                  style={{ left: 0, top: 0, width: "100%", height: `${(fitted.y / (nat?.h ?? 1)) * 100}%` }}
                 />
                 <div
                   className="absolute bg-black/60"
-                  style={{ left: 0, bottom: 0, width: "100%", height: `${((vy0 + vh - (fitted.y + fitted.h)) / vh) * 100}%` }}
+                  style={{ left: 0, bottom: 0, width: "100%", height: `${((nat?.h ?? 1) - (fitted.y + fitted.h)) / (nat?.h ?? 1) * 100}%` }}
                 />
                 <div
                   className="absolute bg-black/60"
-                  style={{ left: 0, top: `${((fitted.y - vy0) / vh) * 100}%`, width: `${((fitted.x - vx0) / vw) * 100}%`, height: `${(fitted.h / vh) * 100}%` }}
+                  style={{ left: 0, top: `${(fitted.y / (nat?.h ?? 1)) * 100}%`, width: `${(fitted.x / (nat?.w ?? 1)) * 100}%`, height: `${(fitted.h / (nat?.h ?? 1)) * 100}%` }}
                 />
                 <div
                   className="absolute bg-black/60"
-                  style={{ right: 0, top: `${((fitted.y - vy0) / vh) * 100}%`, width: `${((vx0 + vw - (fitted.x + fitted.w)) / vw) * 100}%`, height: `${(fitted.h / vh) * 100}%` }}
+                  style={{ right: 0, top: `${(fitted.y / (nat?.h ?? 1)) * 100}%`, width: `${((nat?.w ?? 1) - (fitted.x + fitted.w)) / (nat?.w ?? 1) * 100}%`, height: `${(fitted.h / (nat?.h ?? 1)) * 100}%` }}
                 />
                 <div
                   className="absolute border-2 border-white"
                   style={{
-                    left: `${((fitted.x - vx0) / vw) * 100}%`,
-                    top: `${((fitted.y - vy0) / vh) * 100}%`,
-                    width: `${(fitted.w / vw) * 100}%`,
-                    height: `${(fitted.h / vh) * 100}%`,
+                    left: `${(fitted.x / sw) * 100}%`,
+                    top: `${(fitted.y / sh) * 100}%`,
+                    width: `${(fitted.w / sw) * 100}%`,
+                    height: `${(fitted.h / sh) * 100}%`,
                   }}
                 />
                 {(
                   [
-                    ["nw", `${((fitted.x - vx0) / vw) * 100}%`, `${((fitted.y - vy0) / vh) * 100}%`],
-                    ["ne", `${((fitted.x + fitted.w - vx0) / vw) * 100}%`, `${((fitted.y - vy0) / vh) * 100}%`],
-                    ["sw", `${((fitted.x - vx0) / vw) * 100}%`, `${((fitted.y + fitted.h - vy0) / vh) * 100}%`],
-                    ["se", `${((fitted.x + fitted.w - vx0) / vw) * 100}%`, `${((fitted.y + fitted.h - vy0) / vh) * 100}%`],
+                    ["nw", `${(fitted.x / sw) * 100}%`, `${(fitted.y / sh) * 100}%`],
+                    ["ne", `${((fitted.x + fitted.w) / sw) * 100}%`, `${(fitted.y / sh) * 100}%`],
+                    ["sw", `${(fitted.x / sw) * 100}%`, `${((fitted.y + fitted.h) / sh) * 100}%`],
+                    ["se", `${((fitted.x + fitted.w) / sw) * 100}%`, `${((fitted.y + fitted.h) / sh) * 100}%`],
                   ] as const
                 ).map(([k, l, t]) => (
                   <div

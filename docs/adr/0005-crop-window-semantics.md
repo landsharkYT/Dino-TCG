@@ -41,7 +41,15 @@ excluded.
 5. **Zoom floor**: the window may not shrink past 4× magnification (region
    pixels → card window), computed from the source resolution; the box clamps
    silently at the floor.
-6. **Stored crops are unchanged.** `art_crop` stays a normalized box over the
+6. **The editor surface never crops the source.** The surface displays the
+   whole source image, contained at its own aspect; switching Standard ↔ Full
+   art only changes the highlighted window (its aspect follows the variant),
+   it never crops or rescales what is visible. The window remains pixel-exact
+   WYSIWYG: the pixels inside it are precisely the pixels the card shows.
+   (Amendment: the surface originally cover-fit the source into the variant's
+   aspect — selecting Full art visibly sliced the image down to a tall band.
+   2026-08-12.)
+8. **Stored crops are unchanged.** `art_crop` stays a normalized box over the
    source; the pixel-space rule is a display/interaction property, so no data
    migration is needed (square-source crops — the common case — render
    identically).
