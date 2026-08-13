@@ -308,8 +308,13 @@ export function FaceLayer({
       <text x={pad + 4} y={104} fontSize="40" fontWeight="700" fill={frame.title}>
         {card.name.slice(0, 22)}
       </text>
-      <circle cx={W - pad - 38} cy={82} r="38" fill="#0c0f0d" stroke={frame.border} strokeWidth="3" />
-      <text x={W - pad - 38} y={96} textAnchor="middle" fontSize="36" fontWeight="800" fill="#f4f1e8">
+      {fullArt && (
+        <circle cx={W - pad - 38} cy={106} r="38" fill="#0c0f0d" stroke={frame.border} strokeWidth="3" />
+      )}
+      {!fullArt && (
+        <circle cx={W - pad - 38} cy={82} r="38" fill="#0c0f0d" stroke={frame.border} strokeWidth="3" />
+      )}
+      <text x={W - pad - 38} y={fullArt ? 120 : 96} textAnchor="middle" fontSize="36" fontWeight="800" fill="#f4f1e8">
         {card.biomassCost}
       </text>
       {speciesLine && (
