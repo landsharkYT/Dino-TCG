@@ -4,6 +4,7 @@ import { requireDesigner } from "@/lib/auth";
 import { getEditorCatalog } from "@/db/queries";
 import { EditorRowActions } from "@/components/editor/editor-row-actions";
 import { FeatureForm } from "@/components/editor/feature-form";
+import CheckpointButton from "@/components/editor/checkpoint-button";
 import ImportBackup from "@/components/editor/import-backup";
 
 const typeBadge: Record<string, string> = {
@@ -46,6 +47,7 @@ export default async function EditorPage() {
             Export csv
           </a>
           <ImportBackup />
+          <CheckpointButton />
           <Link
             href="/editor/new"
             className="rounded-md bg-[#d7dbe0] px-4 py-2 text-sm font-semibold text-[#1d2126] hover:bg-white"

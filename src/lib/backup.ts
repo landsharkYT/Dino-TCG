@@ -22,7 +22,7 @@ export const backupVersionSchema = z.object({
   versionNumber: z.number().int().positive(),
   trigger: z.enum(["status_transition", "manual"]),
   note: z.string().nullable(),
-  data: z.record(z.string(), z.unknown()),
+  data: z.record(z.string(), z.unknown()).optional(),
   createdAt: isoDate,
 });
 
@@ -223,8 +223,16 @@ async function loadContentState(): Promise<ContentState> {
 }
 
 /** Assemble the full backup payload from the live database. */
-export async function buildBackup(): Promise<BackupPayload> {
+export async function buildBackup(options: { fullVersionHistory?: boolean } = {}): Promise<BackupPayload> {
   const state = await loadContentState();
+
+  const carveVersions = (c: CardState) => {
+    if (options.fullVersionHistory !== false) return c.versions;
+    const latest = Math.max(...c.versions.map((v) => v.versionNumber));
+    return c.versions.map((v) =>
+      v.versionNumber === latest ? v : { versionNumber: v.versionNumber, trigger: v.trigger, note: v.note, createdAt: v.createdAt },
+    );
+  };
 
   return {
     schemaVersion: 1,
@@ -269,7 +277,7 @@ export async function buildBackup(): Promise<BackupPayload> {
         updatedAt: c.updatedAt.toISOString(),
         dinosaur: c.dinosaur,
         features: c.features,
-        versions: c.versions,
+        versions: carveVersions(c),
       })),
   };
 }
@@ -589,7 +597,7 @@ async function insertCardExtras(
         trigger: v.trigger,
         note: v.note,
         createdAt: new Date(v.createdAt),
-        data: v.data,
+        data: v.data ?? {},
       })),
     );
   }

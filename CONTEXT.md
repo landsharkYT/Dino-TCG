@@ -126,8 +126,15 @@ _Avoid_: deck (when meaning the artifact)
 A decklist may contain at most 4 copies of any card. A decklist is exactly 60 cards; there is no sideboard. (Decided: 4-of.)
 
 **Full backup**:
-The single JSON file containing every piece of designer content — cards (with art links, crop windows, card colors, and timestamps), dinosaur stats, card features, the feature catalog, species and species families, and card version history. Art image blobs are never included, only their links.
+The single JSON file containing every piece of designer content — cards (with art links, crop windows, card colors, and timestamps), dinosaur stats, card features, the feature catalog, species and species families, and card version history (always with full version payloads). Art image blobs are never included, only their links. Exported on demand and imported by merge.
 _Avoid_: dump, snapshot (as synonyms for the file)
+
+**Checkpoint**:
+A server-side snapshot of the whole database content, written by the app itself — automatically after a burst of designer edits (once ten minutes of inactivity pass) or on demand via the Save checkpoint button, which is disabled when nothing changed. Stored in the backup store as a gzipped JSON file, identical in format to a full backup except that older card-version payloads are trimmed to metadata (the live database keeps the full history; checkpoints written before trimming was enabled keep it too). Kept forever by default, with retention tiers pruning after 90 days (daily → weekly → monthly).
+_Avoid_: commit, autosave (ambiguous with card versions)
+
+**Backup store**:
+The local folder (`.data/backups` on the app's volume) where checkpoints live, behind a write/list/prune interface with a seam for a future remote mirror (R2 bucket or git). On the Pi it survives container rebuilds; it dies only with the disk, which the manual full backup export covers.
 
 **CSV export**:
 The human-facing flat spreadsheet of the card database — one row per card, features condensed into a single semicolon-joined column. Read-only for humans; never a restore format.

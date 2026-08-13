@@ -19,6 +19,7 @@ import {
 import { cardSchema, featureSchema } from "@/lib/schemas";
 import { requireDesigner, verifyPassword, setSessionCookie } from "@/lib/auth";
 import { storeArt, sanitizeExt, deleteOwnedArt } from "@/lib/art-storage";
+import { markBackupDirty } from "@/lib/backup-scheduler";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -133,6 +134,7 @@ export async function createCard(input: unknown): Promise<ActionResult & { slug?
 
   revalidatePath("/cards");
   revalidatePath("/editor");
+  markBackupDirty();
   return { ok: true, slug };
 }
 
@@ -194,6 +196,7 @@ export async function updateCard(slug: string, input: unknown): Promise<ActionRe
   revalidatePath("/cards/" + slug);
   revalidatePath("/editor");
   revalidatePath("/editor/" + slug);
+  markBackupDirty();
   return { ok: true };
 }
 
@@ -225,6 +228,7 @@ export async function changeCardStatus(slug: string, status: "draft" | "playtest
   revalidatePath("/cards/" + slug);
   revalidatePath("/editor");
   revalidatePath("/editor/" + slug);
+  markBackupDirty();
   return { ok: true };
 }
 
@@ -245,6 +249,7 @@ export async function saveCardVersion(slug: string, note: string): Promise<Actio
   });
 
   revalidatePath("/editor/" + slug);
+  markBackupDirty();
   return { ok: true };
 }
 
@@ -292,6 +297,7 @@ export async function uploadArt(
     if (existing.length === 0) return { ok: false, error: "Card not found" };
     await db.update(cards).set({ artUrl }).where(eq(cards.id, existing[0].id));
     if (existing[0].artUrl) await deleteOwnedArt(existing[0].artUrl);
+    markBackupDirty();
     revalidatePath("/editor/" + slug);
     revalidatePath("/cards/" + slug);
   }
@@ -305,6 +311,7 @@ export async function clearArt(slug: string): Promise<ActionResult> {
   if (existing.length === 0) return { ok: false, error: "Card not found" };
   await db.update(cards).set({ artUrl: null, artCrop: null }).where(eq(cards.slug, slug));
   if (existing[0].artUrl) await deleteOwnedArt(existing[0].artUrl);
+  markBackupDirty();
   revalidatePath("/editor/" + slug);
   revalidatePath("/cards/" + slug);
   return { ok: true };
@@ -346,6 +353,7 @@ export async function setArtUrl(slug: string | null, rawUrl: string): Promise<Ac
     if (existing.length === 0) return { ok: false, error: "Card not found" };
     await db.update(cards).set({ artUrl: url }).where(eq(cards.id, existing[0].id));
     if (existing[0].artUrl && existing[0].artUrl !== url) await deleteOwnedArt(existing[0].artUrl);
+    markBackupDirty();
     revalidatePath("/editor/" + slug);
     revalidatePath("/cards/" + slug);
   }
@@ -364,6 +372,7 @@ export async function createFeature(input: unknown): Promise<ActionResult> {
   await db.insert(features).values(data);
   revalidatePath("/editor");
   revalidatePath("/cards");
+  markBackupDirty();
   return { ok: true };
 }
 
@@ -412,6 +421,7 @@ export async function duplicateCard(slug: string): Promise<ActionResult & { slug
 
   revalidatePath("/cards");
   revalidatePath("/editor");
+  markBackupDirty();
   return { ok: true, slug: newSlug };
 }
 
@@ -421,6 +431,7 @@ export async function deleteCard(slug: string): Promise<ActionResult> {
   if (result.length === 0) return { ok: false, error: "Card not found" };
   revalidatePath("/cards");
   revalidatePath("/editor");
+  markBackupDirty();
   return { ok: true };
 }
 

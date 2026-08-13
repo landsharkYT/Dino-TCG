@@ -25,7 +25,9 @@ type DiffReport = {
   species: DiffRow[];
 };
 
-type Phase = "idle" | "diffing" | "review" | "applying" | "done" | "error";
+type Phase = "idle" | "pick" | "diffing" | "review" | "applying" | "done" | "error";
+
+type CheckpointMeta = { name: string; createdAt: string; size: number; reason: string };
 
 const actionBadge: Record<string, string> = {
   add: "bg-emerald-900/60 text-emerald-300",
@@ -50,12 +52,51 @@ export default function ImportBackup() {
   const [error, setError] = useState("");
   const [applied, setApplied] = useState("");
   const fileRef = useRef<File | null>(null);
+  const checkpointRef = useRef<string | null>(null);
+  const [checkpoints, setCheckpoints] = useState<CheckpointMeta[] | null>(null);
 
-  const start = () => inputRef.current?.click();
+  const start = () => {
+    setPhase("pick");
+    setError("");
+    void loadCheckpoints();
+  };
+
+  const loadCheckpoints = async () => {
+    if (checkpoints) return;
+    try {
+      const res = await fetch("/api/backup/list");
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error ?? "Could not list checkpoints");
+      setCheckpoints(data.checkpoints);
+    } catch (e) {
+      setCheckpoints([]);
+      setError(e instanceof Error ? e.message : "Could not list checkpoints");
+    }
+  };
+
+  const onCheckpoint = async (name: string) => {
+    checkpointRef.current = name;
+    setFileName(name);
+    setPhase("diffing");
+    setError("");
+    const body = new FormData();
+    body.append("checkpoint", name);
+    try {
+      const res = await fetch("/api/import/backup/diff", { method: "POST", body });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error ?? "Could not read the checkpoint");
+      setReport(data.report);
+      setPhase("review");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not read the checkpoint");
+      setPhase("error");
+    }
+  };
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     fileRef.current = file;
+    checkpointRef.current = null;
     setFileName(file.name);
     setPhase("diffing");
     setError("");
@@ -75,11 +116,12 @@ export default function ImportBackup() {
 
   const confirm = async () => {
     const file = fileRef.current;
-    if (!file) return;
+    if (!file && !checkpointRef.current) return;
     setPhase("applying");
     setError("");
     const body = new FormData();
-    body.append("file", file);
+    if (file) body.append("file", file);
+    else body.append("checkpoint", checkpointRef.current!);
     try {
       const res = await fetch("/api/import/backup/apply", { method: "POST", body });
       const data = await res.json();
@@ -101,6 +143,8 @@ export default function ImportBackup() {
     setReport(null);
     setError("");
     setApplied("");
+    setCheckpoints(null);
+    checkpointRef.current = null;
     if (inputRef.current) inputRef.current.value = "";
   };
 
@@ -141,6 +185,54 @@ export default function ImportBackup() {
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+              {phase === "pick" && (
+                <div className="space-y-6">
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => inputRef.current?.click()}
+                      className="rounded-md border border-line bg-panel-hi px-4 py-2 text-sm font-medium text-ink hover:bg-panel"
+                    >
+                      Upload a backup file…
+                    </button>
+                    <p className="mt-1 text-xs text-mute">
+                      A full backup exported from another machine (always carries full version history).
+                    </p>
+                  </div>
+
+                  <div>
+                    <h3 className="mb-2 text-sm font-medium text-ink">Server checkpoints</h3>
+                    {checkpoints === null ? (
+                      <p className="text-sm text-mute">Loading…</p>
+                    ) : checkpoints.length === 0 ? (
+                      <p className="text-sm text-mute">No checkpoints yet — save one with the button next to New card.</p>
+                    ) : (
+                      <ul className="divide-y divide-line rounded-md border border-line">
+                        {checkpoints.map((cp) => (
+                          <li key={cp.name} className="flex items-center justify-between gap-3 px-3 py-2">
+                            <div className="min-w-0">
+                              <p className="truncate text-sm text-ink">
+                                {new Date(cp.createdAt).toLocaleString()} ·{" "}
+                                <span className="text-mute">
+                                  {cp.reason === "manual" ? "manual" : "auto"} · {cp.size} KB
+                                </span>
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => onCheckpoint(cp.name)}
+                              className="shrink-0 rounded-md border border-line px-3 py-1 text-xs font-medium text-ink hover:bg-panel-hi"
+                            >
+                              Restore
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {phase === "diffing" && <p className="text-sm text-mute">Reading {fileName}…</p>}
 
               {phase === "review" && report && (
@@ -246,6 +338,15 @@ export default function ImportBackup() {
             </div>
 
             <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
+              {phase === "pick" && (
+                <button
+                  type="button"
+                  onClick={close}
+                  className="rounded-md border border-line px-4 py-2 text-sm text-mute hover:text-ink"
+                >
+                  Close
+                </button>
+              )}
               {phase === "review" && (
                 <>
                   <button
