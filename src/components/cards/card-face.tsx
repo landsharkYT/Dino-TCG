@@ -192,7 +192,8 @@ export function FaceLayer({
   const textMaxWidth = innerW - 8;
 
   const featureRows = (card.features ?? []).map((f) => `${f.name}${f.value != null ? ` ${f.value}` : ""}`);
-  const rulesY = bodyTop + artH + textGap + featureRows.length * perLine + (featureRows.length > 0 ? 58 : 0);
+  const typeY = bodyTop + artH + textGap;
+  const rulesY = typeY + perLine + featureRows.length * perLine + (featureRows.length > 0 ? 58 : 0);
 
   const wrappedRules = wrapText(card.rulesText ?? "", textMaxWidth, textFontSize);
   const flavorLines = card.flavorText ? wrapText(card.flavorText, textMaxWidth, 22) : [];
@@ -322,18 +323,6 @@ export function FaceLayer({
           {speciesLine.slice(0, 40)}
         </text>
       )}
-      <text
-        x={W - pad - 4}
-        y={140}
-        textAnchor="end"
-        fontSize="22"
-        fontWeight="700"
-        letterSpacing="1"
-        fill={frame.title}
-      >
-        {card.cardType[0].toUpperCase()}
-        {card.cardType.slice(1)}
-      </text>
       {hasDino && card.dinosaur && (
         <>
           <line x1={pad} y1={H - 118} x2={W - pad} y2={H - 118} stroke={frame.border} strokeWidth="2" />
@@ -368,9 +357,13 @@ export function FaceLayer({
 
   const front = (
     <>
+      <text x={pad + 4} y={typeY} fontSize={textFontSize} fontWeight="700" letterSpacing="1" fill={frame.title}>
+        {card.cardType[0].toUpperCase()}
+        {card.cardType.slice(1)}
+      </text>
       {featureRows.length > 0 && (
         <>
-          <text x={pad + 4} y={bodyTop + artH + textGap} fontSize={textFontSize} fontWeight="700" fill={frame.title}>
+          <text x={pad + 4} y={typeY + perLine} fontSize={textFontSize} fontWeight="700" fill={frame.title}>
             {featureRows.map((row, i) => (
               <tspan key={i} x={pad + 4} dy={i === 0 ? 0 : perLine}>
                 {row}
