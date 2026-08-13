@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { CardFaceSvg, type CardFace } from "@/components/cards/card-face";
+import { CardZoomBar, useCardZoom } from "@/components/cards/card-zoom";
 import { CARD_TYPES } from "@/lib/schemas";
 import {
   COPY_LIMIT,
@@ -19,13 +20,6 @@ import type { DeckCatalogCard } from "@/db/queries";
 const STORAGE_KEY = "dinotcg_decklist_v1";
 const ZOOM_KEY = "dinotcg_builder_zoom_v1";
 
-const ZOOM_LEVELS = [
-  { label: "100%", cols: "grid-cols-3 gap-3 sm:grid-cols-4 xl:grid-cols-5" },
-  { label: "125%", cols: "grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4" },
-  { label: "175%", cols: "grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" },
-  { label: "250%", cols: "grid-cols-1 gap-3 sm:grid-cols-2" },
-];
-
 const inputCls =
   "w-full rounded border border-line bg-field px-2.5 py-1.5 text-sm text-ink placeholder-faint focus:border-line-strong focus:outline-none";
 
@@ -39,17 +33,7 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
   const [copied, setCopied] = useState(false);
   const [fromLink, setFromLink] = useState(false);
   const [ready, setReady] = useState(false);
-  const [zoom, setZoom] = useState(2);
-
-  useEffect(() => {
-    const raw = localStorage.getItem(ZOOM_KEY);
-    if (raw != null) {
-      const savedZoom = Number(raw);
-      if (Number.isInteger(savedZoom) && savedZoom >= 0 && savedZoom < ZOOM_LEVELS.length) {
-        setZoom(savedZoom);
-      }
-    }
-  }, []);
+  const { zoom, level, zoomOut, zoomIn } = useCardZoom(ZOOM_KEY);
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -75,11 +59,6 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
     setFromLink(source === "link");
     setReady(true);
   }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    localStorage.setItem(ZOOM_KEY, String(zoom));
-  }, [zoom, ready]);
 
   useEffect(() => {
     if (!ready) return;
@@ -181,32 +160,9 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
           })}
         </div>
 
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.max(0, z - 1))}
-              disabled={zoom === 0}
-              aria-label="Make cards smaller"
-              className="h-7 w-7 rounded border border-line text-sm text-mute hover:bg-white/5 hover:text-ink disabled:opacity-30"
-            >
-              −
-            </button>
-            <span className="w-12 text-center text-xs font-semibold text-ink">{ZOOM_LEVELS[zoom].label}</span>
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.min(ZOOM_LEVELS.length - 1, z + 1))}
-              disabled={zoom === ZOOM_LEVELS.length - 1}
-              aria-label="Make cards bigger"
-              className="h-7 w-7 rounded border border-line text-sm text-mute hover:bg-white/5 hover:text-ink disabled:opacity-30"
-            >
-              +
-            </button>
-          </div>
-          <span className="text-[10px] uppercase tracking-wider text-faint">Card size</span>
-        </div>
+        <CardZoomBar label="Card size" level={zoom} onOut={zoomOut} onIn={zoomIn} />
 
-        <ul className={`grid ${ZOOM_LEVELS[zoom].cols}`}>
+        <ul className={`grid ${level.cols}`}>
           {filtered.map((c) => {
             const qty = deck[c.slug] ?? 0;
             const atLimit = qty >= COPY_LIMIT;

@@ -1,9 +1,16 @@
+"use client";
+
 import Link from "next/link";
 
 import { CardFaceSvg, type CardFace } from "@/components/cards/card-face";
+import { CardZoomBar, useCardZoom } from "@/components/cards/card-zoom";
 import type { CardListItem } from "@/db/queries";
 
+const ZOOM_KEY = "dinotcg_database_zoom_v1";
+
 export function CardList({ items }: { items: CardListItem[] }) {
+  const { zoom, level, zoomOut, zoomIn } = useCardZoom(ZOOM_KEY);
+
   if (items.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-line p-10 text-center text-sm text-mute">
@@ -13,7 +20,11 @@ export function CardList({ items }: { items: CardListItem[] }) {
   }
 
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
+    <>
+      <div className="mb-3">
+        <CardZoomBar label="Card size" level={zoom} onOut={zoomOut} onIn={zoomIn} />
+      </div>
+      <ul className={`grid ${level.cols}`}>
       {items.map(({ card, dinosaur, features }) => (
         <li key={card.id}>
           <Link
@@ -36,6 +47,7 @@ export function CardList({ items }: { items: CardListItem[] }) {
           </Link>
         </li>
       ))}
-    </ul>
+      </ul>
+    </>
   );
 }
