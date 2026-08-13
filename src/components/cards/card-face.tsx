@@ -76,6 +76,27 @@ export const FRAME_PRESETS: string[] = [
   "#8a4f3f",
 ];
 
+/** Faint card-type emblem drawn behind the text block. */
+function watermarkGlyph(cardType: string, color: string) {
+  switch (cardType) {
+    case "dinosaur":
+      return <path d="M -62 -42 C -30 -12 -30 20 -52 44 M 0 -42 C 0 -8 0 22 0 52 M 62 -42 C 30 -12 30 20 52 44" />;
+    case "instant":
+      return <path d="M 6 -92 L -58 14 L -6 14 L -24 96 L 62 -24 L 10 -24 Z" fill={color} stroke="none" />;
+    case "adaptation":
+      return (
+        <>
+          <path d="M 0 96 C -80 48 -92 -34 0 -92 C 92 -34 80 48 0 96 Z" />
+          <path d="M 0 84 L 0 -66" strokeWidth="7" />
+        </>
+      );
+    default:
+      return (
+        <path d="M 4 0 C 4 6 2 8 0 8 C -8 8 -14 2 -14 -8 C -14 -18 -6 -26 8 -26 C 22 -26 32 -16 32 0 C 32 20 16 34 -6 34 C -30 34 -50 16 -50 -8 C -50 -36 -28 -58 6 -58" />
+      );
+  }
+}
+
 const FRAME: Record<string, { bg: string; border: string; title: string; text: string }> = {
   dinosaur: { bg: "#123724", border: "#2f7d4f", title: "#e8f5ec", text: "#e2efe6" },
   instant: { bg: "#3a2c10", border: "#b98a2f", title: "#fdf3e0", text: "#f6ead2" },
@@ -358,9 +379,28 @@ export function FaceLayer({
   const rulesTextTop = bodyTop + artH + textGap;
   const rulesBlockBottom = flavorY + (flavorLines.length > 0 ? (flavorLines.length - 1) * 30 + 34 : 26);
   const hasTextBlock = featureCount > 0 || ellipsized.length > 0;
+  const textBox = {
+    x: pad + 4,
+    y: rulesTextTop - 26,
+    w: innerW - 8,
+    h: rulesBlockBottom - rulesTextTop + 26,
+  };
+  const gemCx = W - pad - 38;
+  const gemCy = fullArt ? 106 : 82;
 
   const mid = (
     <>
+      <rect
+        x="15"
+        y="15"
+        width={W - 30}
+        height={H - 30}
+        rx="22"
+        fill="none"
+        stroke={frame.border}
+        strokeWidth="2"
+        opacity="0.4"
+      />
       {fullArt && (
         <>
           <rect x="14" y="42" width={W - 28} height="128" rx="18" fill="#000" opacity="0.38" />
@@ -374,6 +414,33 @@ export function FaceLayer({
       {!fullArt && (
         <rect x={pad} y={bodyTop} width={innerW} height={artH} rx="14" fill="none" stroke={frame.border} strokeWidth="3" />
       )}
+      {!fullArt && hasTextBlock && (
+        <rect
+          x={textBox.x}
+          y={textBox.y}
+          width={textBox.w}
+          height={textBox.h}
+          rx="18"
+          fill="#0c0f0d"
+          opacity="0.32"
+          stroke={frame.border}
+          strokeWidth="2"
+          strokeOpacity="0.5"
+        />
+      )}
+      {hasTextBlock && (
+        <g
+          opacity="0.14"
+          fill="none"
+          stroke={frame.border}
+          strokeWidth="13"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          transform={`translate(${W / 2} ${(textBox.y + textBox.y + textBox.h) / 2})`}
+        >
+          {watermarkGlyph(card.cardType, frame.border)}
+        </g>
+      )}
       {!card.artUrl && (
         <text x={W / 2} y={bodyTop + artH / 2 + 10} textAnchor="middle" fontSize="28" fill={frame.text} opacity="0.5" fontStyle="italic">
           no art
@@ -382,13 +449,28 @@ export function FaceLayer({
       <text x={pad + 4} y={104} fontSize="40" fontWeight="700" fill={frame.title}>
         {card.name.slice(0, 22)}
       </text>
-      {fullArt && (
-        <circle cx={W - pad - 38} cy={106} r="38" fill="#0c0f0d" stroke={frame.border} strokeWidth="3" />
-      )}
-      {!fullArt && (
-        <circle cx={W - pad - 38} cy={82} r="38" fill="#0c0f0d" stroke={frame.border} strokeWidth="3" />
-      )}
-      <text x={W - pad - 38} y={fullArt ? 120 : 96} textAnchor="middle" fontSize="36" fontWeight="800" fill="#f4f1e8">
+      <g>
+        <circle cx={gemCx} cy={gemCy} r="40" fill="#0c0f0d" stroke={frame.border} strokeWidth="3" />
+        <circle cx={gemCx} cy={gemCy} r="31" fill={frame.border} opacity="0.9" />
+        <circle cx={gemCx} cy={gemCy} r="31" fill="none" stroke="#f4f1e8" strokeWidth="1.2" opacity="0.3" />
+        <path
+          d={`M ${gemCx - 19} ${gemCy + 7} L ${gemCx + 19} ${gemCy + 7} M ${gemCx - 13} ${gemCy - 9} L ${gemCx + 13} ${gemCy - 9}`}
+          stroke="#f4f1e8"
+          strokeWidth="2.4"
+          opacity="0.25"
+          strokeLinecap="round"
+        />
+        <path
+          d={`M ${gemCx - 9} ${gemCy - 26} A 27 27 0 0 1 ${gemCx + 11} ${gemCy - 21}`}
+          stroke="#f4f1e8"
+          strokeWidth="3.4"
+          opacity="0.5"
+          fill="none"
+          strokeLinecap="round"
+        />
+        <circle cx={gemCx - 13} cy={gemCy - 15} r="2.2" fill="#f4f1e8" opacity="0.75" />
+      </g>
+      <text x={gemCx} y={gemCy + 13} textAnchor="middle" fontSize="34" fontWeight="800" fill="#f4f1e8">
         {card.biomassCost}
       </text>
       {speciesLine && (
@@ -460,7 +542,7 @@ export function FaceLayer({
               ))}
             </text>
           )}
-          <line x1={pad} y1={rulesY - 34} x2={W - pad} y2={rulesY - 34} stroke={frame.border} strokeWidth="2" opacity="0.55" />
+          <line x1={pad + 10} y1={rulesY - 34} x2={W - pad - 10} y2={rulesY - 34} stroke={frame.border} strokeWidth="2" opacity="0.55" />
         </>
       )}
       {ellipsized.length > 0 && (
