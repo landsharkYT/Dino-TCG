@@ -180,7 +180,7 @@ export default function ImportBackup() {
             <div className="flex items-center justify-between border-b border-line px-5 py-3">
               <h2 className="font-semibold">Import backup</h2>
               <button type="button" onClick={close} className="text-sm text-mute hover:text-ink">
-                ✕
+                Close
               </button>
             </div>
 
@@ -196,7 +196,7 @@ export default function ImportBackup() {
                       Upload a backup file…
                     </button>
                     <p className="mt-1 text-xs text-mute">
-                      A full backup exported from another machine (always carries full version history).
+                      A full backup exported from another machine (carries the complete version history).
                     </p>
                   </div>
 
@@ -205,7 +205,7 @@ export default function ImportBackup() {
                     {checkpoints === null ? (
                       <p className="text-sm text-mute">Loading…</p>
                     ) : checkpoints.length === 0 ? (
-                      <p className="text-sm text-mute">No checkpoints yet — save one with the button next to New card.</p>
+                      <p className="text-sm text-mute">No checkpoints yet. Save one with the button next to New card.</p>
                     ) : (
                       <ul className="divide-y divide-line rounded-md border border-line">
                         {checkpoints.map((cp) => (

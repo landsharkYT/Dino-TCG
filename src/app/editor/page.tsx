@@ -101,7 +101,7 @@ export default async function EditorPage() {
       <div className="mt-8 max-w-md rounded-xl border border-line bg-panel p-4">
         <h2 className="mb-1 text-sm font-medium uppercase tracking-wide text-mute">New keyword or trait</h2>
         <p className="mb-3 text-xs text-mute">
-          Adding a feature never requires code — this is where you grow the catalog.
+          Grow the catalog here. Every keyword or trait you add becomes available on any card.
         </p>
         <FeatureForm />
       </div>

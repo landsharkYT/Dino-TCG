@@ -162,7 +162,7 @@ const gradientStops = (stops: [number, [string, number]][]) =>
   ));
 
 /**
- * SVG face renderer — one raster, painted in a fixed order:
+ * SVG face renderer. One raster, painted in a fixed order:
  * holo etch (parallax plane) -> frame -> art -> print -> the finish laminate
  * on top (one static rect masked to the frame silhouette; the reflective
  * glint slides via the gradient's gradientTransform, never the rect).

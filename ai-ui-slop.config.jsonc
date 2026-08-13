@@ -1,0 +1,43 @@
+{
+  // Review every generated assumption before enabling enforcement.
+  "schemaVersion": "1",
+  "mode": "advisory",
+  "scopes": [
+  {
+    "id": "default",
+    "root": "."
+  }
+],
+  "houseStyle": {
+    "intent": "",
+    "approvedSignals": [],
+    "approvedValues": {},
+    "approvedPrimitives": []
+  },
+  "suppressions": [],
+  "rules": {},
+  "customArchetypes": [],
+  "classFunctions": ["clsx", "classnames", "classNames", "cn", "twMerge"],
+  "componentWrappers": ["memo", "forwardRef"],
+  "jsxExtensions": ["jsx", "tsx"],
+  "tailwindVersion": "auto",
+  "resources": {
+    "maxFiles": 20000,
+    "maxSourceBytes": 536870912,
+    "maxFileBytes": 2097152,
+    "maxGraphEdges": 2000000,
+    "maxAuxiliaryFileBytes": 2097152,
+    "maxAuxiliaryBytes": 67108864,
+    "maxStyleImportEdges": 4096,
+    "maxReachableStates": 256,
+    "maxScopes": 64,
+    "maxDiagnostics": 10000,
+    "maxDiagnosticsPerReason": 1000,
+    "maxAstNodes": 2000000,
+    "maxAnalysisBytes": 1073741824,
+    "maxDirectoryDepth": 128,
+    "maxConfigImportDepth": 64,
+    "maxJsonBytes": 268435456,
+    "maxMarkdownBytes": 67108864
+  }
+}

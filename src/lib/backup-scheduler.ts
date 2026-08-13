@@ -12,9 +12,9 @@ const dirtyFile = () => {
 };
 
 /**
- * The dirty flag is a disk sentinel, not module state: Next.js bundles server
- * actions and route handlers separately, so an in-memory flag would exist in
- * two module instances. The sentinel also survives process restarts.
+ * Dirty state lives in a disk sentinel. Next.js bundles server actions and
+ * route handlers separately, so an in-memory flag would exist in two module
+ * instances; the sentinel also survives process restarts.
  */
 function isDirty(): boolean {
   return existsSync(dirtyFile());

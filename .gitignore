@@ -44,3 +44,18 @@ next-env.d.ts
 # runtime uploads + editor scratch
 .data/
 .opencode/
+/.slop-sweep/
+/.ai-prose/
+.ai-prose-guard/
+ai-prose-report.md
+ai-prose-report.json
+ai-prose-report.sarif
+.ai-ui-slop/reports/
+
+# Slop Sweep audit 2026-08-13: untracked-and-ignored AI artifact docs
+AGENTS.md
+CLAUDE.md
+CONTEXT.md
+ChatgptRec.txt
+/docs/adr/
+

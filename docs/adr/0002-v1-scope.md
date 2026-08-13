@@ -1,5 +1,0 @@
-# v1 scope: editor, public database, and decklists — nothing about play
-
-v1 is a hosted web app (self-hosted on the project's Pi behind a Cloudflare Tunnel) with four surfaces: a public read-only card browser, a designer-only card editor (data-driven SVG renderer, art upload/crop, status transitions with version snapshots), a decklist builder with 4-of/60-card validation persisted anonymously in the browser and reconstructible from a link, and a single designer account gate over the editor.
-
-Deliberately out of scope: the game rules engine, networking, match hosting, sets/printings, spreadsheet import/export, tokens-as-cards, and any visitor accounts. The data model reserves the seams these would need (cards have stable ids; cards reference art by link; keywords and traits share one self-service catalog) but builds none of them. Rationale: every stage of the project should produce a useful artifact on its own, and the schema boundaries — card data vs version vs printing vs game state — are the durable locks; the rest is additive.

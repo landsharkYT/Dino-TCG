@@ -1,0 +1,33 @@
+schema_version: 1
+
+include:
+  - "**/*"
+
+tmr_enabled: false
+
+profiles:
+  general:
+    - "**/*"
+
+jargon_allowlists:
+  general:
+    - TCG
+    - SVG
+    - HP
+    - ATK
+    - DEF
+    - API
+    - KB
+    - R2
+
+suppressions:
+  - rule: audience-inappropriate-jargon
+    paths:
+      - "Official Dino TCG rules.md"
+      - "Dinosaur TCG(7).md"
+    reason: "Card game rules prose; editioned game content, not maintained documentation prose. User-authorized ignore (Review Authority: user, 2026-08-13)."
+  - rule: em-dash
+    paths:
+      - "Official Dino TCG rules.md"
+      - "Dinosaur TCG(7).md"
+    reason: "Card game rules prose; editioned game content, not maintained documentation prose. User-authorized ignore (Review Authority: user, 2026-08-13)."
