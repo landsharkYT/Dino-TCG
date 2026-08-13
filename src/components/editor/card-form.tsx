@@ -180,9 +180,11 @@ export function CardForm({
     router.refresh();
   };
 
-  const filteredFeatures = featureFilter
+  const matching = featureFilter
     ? features.filter((f) => f.name.toLowerCase().includes(featureFilter.toLowerCase()))
     : features;
+  const listByKind = (kind: "trait" | "keyword") =>
+    matching.filter((f) => (kind === "trait" ? f.kind === "trait" || f.kind === "both" : f.kind === "keyword"));
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_400px]">
@@ -344,23 +346,38 @@ export function CardForm({
         </label>
 
         <div>
-          <p className="mb-1 text-xs font-medium text-mute">Keywords and traits</p>
+          <p className="mb-1 text-xs font-medium text-mute">Traits</p>
+          <div className="max-h-32 space-y-1 overflow-y-auto rounded-lg border border-line p-2">
+            {listByKind("trait").map((f) => {
+              const sel = featuresSel.find((s) => s.featureId === f.id);
+              return (
+                <label key={f.id} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-field">
+                  <input type="checkbox" checked={!!sel} onChange={() => toggleFeature(f)} className="accent-ink" />
+                  <span className="flex-1 text-ink">{f.name}</span>
+                </label>
+              );
+            })}
+            {listByKind("trait").length === 0 && (
+              <p className="px-2 py-1 text-xs text-mute">No traits match.</p>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <p className="mb-1 text-xs font-medium text-mute">Keywords</p>
           <input
             className={`${inputCls} mb-2`}
             value={featureFilter}
             onChange={(e) => setFeatureFilter(e.target.value)}
             placeholder="Filter features…"
           />
-          <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-line p-2">
-            {filteredFeatures.map((f) => {
+          <div className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-line p-2">
+            {listByKind("keyword").map((f) => {
               const sel = featuresSel.find((s) => s.featureId === f.id);
               return (
                 <label key={f.id} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-field">
                   <input type="checkbox" checked={!!sel} onChange={() => toggleFeature(f)} className="accent-ink" />
-                  <span className="flex-1 text-ink">
-                    {f.name}
-                    <span className="ml-1.5 text-[10px] uppercase tracking-wide text-faint">{f.kind}</span>
-                  </span>
+                  <span className="flex-1 text-ink">{f.name}</span>
                   {f.valueSupported && sel && (
                     <input
                       className="w-16 rounded border border-line bg-field px-1.5 py-0.5 text-sm"
@@ -374,8 +391,8 @@ export function CardForm({
                 </label>
               );
             })}
-            {filteredFeatures.length === 0 && (
-              <p className="px-2 py-1 text-xs text-mute">No features match. Create it from the editor home first.</p>
+            {listByKind("keyword").length === 0 && (
+              <p className="px-2 py-1 text-xs text-mute">No keywords match.</p>
             )}
           </div>
         </div>

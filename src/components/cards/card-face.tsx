@@ -241,10 +241,11 @@ export function FaceLayer({
   const perLine = textFontSize + 8;
   const textMaxWidth = innerW - 8;
 
-  const featureRows = (card.features ?? []).map((f) => `${f.name}${f.value != null ? ` ${f.value}` : ""}`);
+  const traits = (card.features ?? []).filter((f) => f.kind === "trait" || f.kind === "both");
+  const keywords = (card.features ?? []).filter((f) => f.kind !== "trait" && f.kind !== "both");
   const maxChars = Math.max(1, Math.floor(textMaxWidth / (textFontSize * 0.52)));
-  const featureLines = (() => {
-    const parts = featureRows.join(", ").split(", ");
+  const wrapRows = (rows: string[]) => {
+    const parts = rows.join(", ").split(", ");
     const lines: string[] = [];
     let line = "";
     for (const part of parts) {
@@ -258,16 +259,21 @@ export function FaceLayer({
     }
     if (line) lines.push(line);
     return lines;
-  })();
+  };
+  const traitRows = traits.map((f) => `${f.name}${f.value != null ? ` ${f.value}` : ""}`);
+  const keywordRows = keywords.map((f) => `${f.name}${f.value != null ? ` ${f.value}` : ""}`);
+  const traitLines = wrapRows(traitRows);
+  const keywordLines = wrapRows(keywordRows);
+  const featureCount = traitLines.length + keywordLines.length;
   const typeY = bodyTop + artH + textGap;
-  const rulesY = typeY + perLine + featureLines.length * perLine + (featureRows.length > 0 ? 58 : 0);
+  const rulesY = typeY + perLine + featureCount * perLine + (featureCount > 0 ? 58 : 0);
 
   const wrappedRules = wrapText(card.rulesText ?? "", textMaxWidth, textFontSize);
   const flavorLines = card.flavorText ? wrapText(card.flavorText, textMaxWidth, 22) : [];
 
   const bound = hasDino ? 916 : 1010;
   const maxTextHeight = hasDino ? 235 : 305;
-  let fit = Math.max(0, Math.floor((maxTextHeight - featureLines.length * perLine - 26) / perLine));
+  let fit = Math.max(0, Math.floor((maxTextHeight - featureCount * perLine - 26) / perLine));
   for (; fit > 0; fit--) {
     const shown = fit + (wrappedRules.length > fit ? 1 : 0);
     const lastFlavor = rulesY + shown * perLine + 26 + Math.max(0, flavorLines.length - 1) * 30;
@@ -351,7 +357,7 @@ export function FaceLayer({
 
   const rulesTextTop = bodyTop + artH + textGap;
   const rulesBlockBottom = flavorY + (flavorLines.length > 0 ? (flavorLines.length - 1) * 30 + 34 : 26);
-  const hasTextBlock = featureRows.length > 0 || ellipsized.length > 0;
+  const hasTextBlock = featureCount > 0 || ellipsized.length > 0;
 
   const mid = (
     <>
@@ -428,15 +434,32 @@ export function FaceLayer({
         {card.cardType[0].toUpperCase()}
         {card.cardType.slice(1)}
       </text>
-      {featureLines.length > 0 && (
+      {featureCount > 0 && (
         <>
-          <text x={pad + 4} y={typeY + perLine} fontSize={textFontSize} fontWeight="400" fill={frame.text}>
-            {featureLines.map((line, i) => (
-              <tspan key={i} x={pad + 4} dy={i === 0 ? 0 : perLine}>
-                {line}
-              </tspan>
-            ))}
-          </text>
+          {traitLines.length > 0 && (
+            <text x={pad + 4} y={typeY + perLine} fontSize={textFontSize} fontWeight="400" fill={frame.text}>
+              {traitLines.map((line, i) => (
+                <tspan key={i} x={pad + 4} dy={i === 0 ? 0 : perLine}>
+                  {line}
+                </tspan>
+              ))}
+            </text>
+          )}
+          {keywordLines.length > 0 && (
+            <text
+              x={pad + 4}
+              y={typeY + perLine + traitLines.length * perLine}
+              fontSize={textFontSize}
+              fontWeight="400"
+              fill={frame.text}
+            >
+              {keywordLines.map((line, i) => (
+                <tspan key={i} x={pad + 4} dy={i === 0 ? 0 : perLine}>
+                  {line}
+                </tspan>
+              ))}
+            </text>
+          )}
           <line x1={pad} y1={rulesY - 34} x2={W - pad} y2={rulesY - 34} stroke={frame.border} strokeWidth="2" opacity="0.55" />
         </>
       )}
