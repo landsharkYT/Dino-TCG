@@ -260,7 +260,8 @@ export function FaceLayer({
 
   const textFontSize = 26;
   const perLine = textFontSize + 8;
-  const textMaxWidth = innerW - 8;
+  const textX = pad + 14;
+  const textMaxWidth = innerW - 28;
 
   const traits = (card.features ?? []).filter((f) => f.kind === "trait" || f.kind === "both");
   const keywords = (card.features ?? []).filter((f) => f.kind !== "trait" && f.kind !== "both");
@@ -381,9 +382,9 @@ export function FaceLayer({
   const hasTextBlock = featureCount > 0 || ellipsized.length > 0;
   const textBox = {
     x: pad + 4,
-    y: rulesTextTop - 26,
+    y: rulesTextTop - 34,
     w: innerW - 8,
-    h: rulesBlockBottom - rulesTextTop + 26,
+    h: rulesBlockBottom - rulesTextTop + 34,
   };
   const gemCx = W - pad - 38;
   const gemCy = fullArt ? 106 : 82;
@@ -405,7 +406,7 @@ export function FaceLayer({
         <>
           <rect x="14" y="42" width={W - 28} height="128" rx="18" fill="#000" opacity="0.38" />
           {hasTextBlock && (
-            <rect x="14" y={rulesTextTop - 26} width={W - 28} height={rulesBlockBottom - rulesTextTop + 26} rx="18" fill="#000" opacity="0.38" />
+            <rect x="14" y={rulesTextTop - 34} width={W - 28} height={rulesBlockBottom - rulesTextTop + 34} rx="18" fill="#000" opacity="0.38" />
           )}
           {hasDino && <rect x="14" y={H - 150} width={W - 28} height="112" rx="16" fill="#000" opacity="0.38" />}
           <rect x="6" y="6" width={W - 12} height={H - 12} rx="28" fill="none" stroke="#05070a" strokeWidth="4" opacity="0.45" />
@@ -446,7 +447,7 @@ export function FaceLayer({
           no art
         </text>
       )}
-      <text x={pad + 4} y={104} fontSize="40" fontWeight="700" fill={frame.title}>
+      <text x={textX} y={104} fontSize="40" fontWeight="700" fill={frame.title}>
         {card.name.slice(0, 22)}
       </text>
       <g>
@@ -474,14 +475,14 @@ export function FaceLayer({
         {card.biomassCost}
       </text>
       {speciesLine && (
-        <text x={pad + 4} y={140} fontSize="22" fontStyle="italic" fill={frame.text} opacity="0.85">
+        <text x={textX} y={140} fontSize="22" fontStyle="italic" fill={frame.text} opacity="0.85">
           {speciesLine.slice(0, 40)}
         </text>
       )}
       {hasDino && card.dinosaur && (
         <>
           <line x1={pad} y1={H - 118} x2={W - pad} y2={H - 118} stroke={frame.border} strokeWidth="2" />
-          <text x={pad + 4} y={H - 72} fontSize="34" fontWeight="700" fill={frame.title}>
+          <text x={textX} y={H - 72} fontSize="34" fontWeight="700" fill={frame.title}>
             {card.dinosaur.hp}
             <tspan fontSize="20" fontWeight="400" fill={frame.text}>
               {"  HP"}
@@ -512,16 +513,16 @@ export function FaceLayer({
 
   const front = (
     <>
-      <text x={pad + 4} y={typeY} fontSize={textFontSize} fontWeight="700" letterSpacing="1" fill={frame.title}>
+      <text x={textX} y={typeY} fontSize={textFontSize} fontWeight="700" letterSpacing="1" fill={frame.title}>
         {card.cardType[0].toUpperCase()}
         {card.cardType.slice(1)}
       </text>
       {featureCount > 0 && (
         <>
           {traitLines.length > 0 && (
-            <text x={pad + 4} y={typeY + perLine} fontSize={textFontSize} fontWeight="400" fill={frame.text}>
+            <text x={textX} y={typeY + perLine} fontSize={textFontSize} fontWeight="400" fill={frame.text}>
               {traitLines.map((line, i) => (
-                <tspan key={i} x={pad + 4} dy={i === 0 ? 0 : perLine}>
+                <tspan key={i} x={textX} dy={i === 0 ? 0 : perLine}>
                   {line}
                 </tspan>
               ))}
@@ -529,35 +530,35 @@ export function FaceLayer({
           )}
           {keywordLines.length > 0 && (
             <text
-              x={pad + 4}
+              x={textX}
               y={typeY + perLine + traitLines.length * perLine}
               fontSize={textFontSize}
               fontWeight="400"
               fill={frame.text}
             >
               {keywordLines.map((line, i) => (
-                <tspan key={i} x={pad + 4} dy={i === 0 ? 0 : perLine}>
+                <tspan key={i} x={textX} dy={i === 0 ? 0 : perLine}>
                   {line}
                 </tspan>
               ))}
             </text>
           )}
-          <line x1={pad + 10} y1={rulesY - 34} x2={W - pad - 10} y2={rulesY - 34} stroke={frame.border} strokeWidth="2" opacity="0.55" />
+          <line x1={pad + 14} y1={rulesY - 34} x2={W - pad - 14} y2={rulesY - 34} stroke={frame.border} strokeWidth="2" opacity="0.55" />
         </>
       )}
       {ellipsized.length > 0 && (
-        <text x={pad + 4} y={rulesY} fontSize={textFontSize} fill={frame.text}>
+        <text x={textX} y={rulesY} fontSize={textFontSize} fill={frame.text}>
           {ellipsized.map((line, i) => (
-            <tspan key={i} x={pad + 4} dy={i === 0 ? 0 : perLine}>
+            <tspan key={i} x={textX} dy={i === 0 ? 0 : perLine}>
               {line}
             </tspan>
           ))}
         </text>
       )}
       {flavorLines.length > 0 && (
-        <text x={pad + 4} y={flavorY} fontSize="22" fontStyle="italic" fill={frame.text} opacity="0.75">
+        <text x={textX} y={flavorY} fontSize="22" fontStyle="italic" fill={frame.text} opacity="0.75">
           {flavorLines.slice(0, 4).map((line, i) => (
-            <tspan key={i} x={pad + 4} dy={i === 0 ? 0 : 30}>
+            <tspan key={i} x={textX} dy={i === 0 ? 0 : 30}>
               {line}
             </tspan>
           ))}
