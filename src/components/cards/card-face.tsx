@@ -192,15 +192,32 @@ export function FaceLayer({
   const textMaxWidth = innerW - 8;
 
   const featureRows = (card.features ?? []).map((f) => `${f.name}${f.value != null ? ` ${f.value}` : ""}`);
+  const maxChars = Math.max(1, Math.floor(textMaxWidth / (textFontSize * 0.52)));
+  const featureLines = (() => {
+    const parts = featureRows.join(", ").split(", ");
+    const lines: string[] = [];
+    let line = "";
+    for (const part of parts) {
+      const candidate = line ? `${line}, ${part}` : part;
+      if (candidate.length > maxChars && line) {
+        lines.push(line);
+        line = part;
+      } else {
+        line = candidate;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
+  })();
   const typeY = bodyTop + artH + textGap;
-  const rulesY = typeY + perLine + featureRows.length * perLine + (featureRows.length > 0 ? 58 : 0);
+  const rulesY = typeY + perLine + featureLines.length * perLine + (featureRows.length > 0 ? 58 : 0);
 
   const wrappedRules = wrapText(card.rulesText ?? "", textMaxWidth, textFontSize);
   const flavorLines = card.flavorText ? wrapText(card.flavorText, textMaxWidth, 22) : [];
 
   const bound = hasDino ? 916 : 1010;
   const maxTextHeight = hasDino ? 235 : 305;
-  let fit = Math.max(0, Math.floor((maxTextHeight - featureRows.length * perLine - 26) / perLine));
+  let fit = Math.max(0, Math.floor((maxTextHeight - featureLines.length * perLine - 26) / perLine));
   for (; fit > 0; fit--) {
     const shown = fit + (wrappedRules.length > fit ? 1 : 0);
     const lastFlavor = rulesY + shown * perLine + 26 + Math.max(0, flavorLines.length - 1) * 30;
@@ -361,12 +378,12 @@ export function FaceLayer({
         {card.cardType[0].toUpperCase()}
         {card.cardType.slice(1)}
       </text>
-      {featureRows.length > 0 && (
+      {featureLines.length > 0 && (
         <>
-          <text x={pad + 4} y={typeY + perLine} fontSize={textFontSize} fontWeight="700" fill={frame.title}>
-            {featureRows.map((row, i) => (
+          <text x={pad + 4} y={typeY + perLine} fontSize={textFontSize} fontWeight="400" fill={frame.text}>
+            {featureLines.map((line, i) => (
               <tspan key={i} x={pad + 4} dy={i === 0 ? 0 : perLine}>
-                {row}
+                {line}
               </tspan>
             ))}
           </text>
