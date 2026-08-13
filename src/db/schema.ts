@@ -110,6 +110,7 @@ export const cards = pgTable(
     artUrl: text("art_url"),
     artist: text("artist"),
     artCrop: jsonb("art_crop").$type<{ x: number; y: number; w: number; h: number } | null>().default(null),
+    cardColor: text("card_color"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

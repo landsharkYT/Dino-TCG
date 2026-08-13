@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { FacePreview, type FrameKind } from "@/components/editor/face-preview";
-import type { CardFace } from "@/components/cards/card-face";
+import { FRAME_PRESETS, type CardFace } from "@/components/cards/card-face";
 import { CropUploader, type CropBox } from "@/components/editor/crop-uploader";
 import { changeCardStatus, createCard, saveCardVersion, updateCard } from "@/db/actions";
 import type { CardEditDTO } from "@/db/queries";
@@ -54,6 +54,7 @@ export function CardForm({
     size: initial ? String(initial.dinosaur?.size ?? 1) : "1",
     speciesName: initial?.dinosaur?.speciesName ?? "",
     speciesFamilyId: initial?.dinosaur?.familyId ?? families[0]?.id ?? "",
+    cardColor: initial?.card.color ?? "",
   });
   const [featuresSel, setFeaturesSel] = useState<SelectedFeature[]>(
     initial?.features.map((f) => ({ ...f, value: f.value != null ? String(f.value) : "" })) ?? [],
@@ -84,6 +85,7 @@ export function CardForm({
       artUrl: art.url,
       artCrop: art.crop,
       artSize: art.size,
+      color: form.cardColor || undefined,
       features: featuresSel.map((f) => ({ name: f.name, value: f.value ? Number(f.value) : null, kind: f.kind })),
       dinosaur: isDino
         ? {
@@ -119,6 +121,7 @@ export function CardForm({
     artist: form.artist || null,
     artUrl: art.url,
     artCrop: art.crop,
+    cardColor: form.cardColor || null,
     features: featuresSel.map((f) => ({ featureId: f.featureId, value: f.value ? Number(f.value) : null })),
     ...(isDino
       ? {
@@ -217,6 +220,47 @@ export function CardForm({
               onChange={(e) => set("biomassCost", e.target.value)}
             />
           </label>
+        </div>
+
+        <div>
+          <p className="mb-1 text-xs font-medium text-mute">Card color</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => set("cardColor", "")}
+              className={`rounded-md border px-2.5 py-1.5 text-xs ${
+                form.cardColor === "" ? "border-line-strong bg-panel-hi text-ink" : "border-line text-mute hover:text-ink"
+              }`}
+              title="Use the palette of the card type"
+            >
+              Type default
+            </button>
+            {FRAME_PRESETS.map((hex) => (
+              <button
+                key={hex}
+                type="button"
+                onClick={() => set("cardColor", hex)}
+                aria-label={`Color ${hex}`}
+                className={`h-7 w-7 rounded-full border-2 ${
+                  form.cardColor === hex ? "border-white" : "border-transparent"
+                }`}
+                style={{ backgroundColor: hex }}
+              />
+            ))}
+            <label className="relative h-7 w-7 cursor-pointer overflow-hidden rounded-full border border-line">
+              <input
+                type="color"
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                value={form.cardColor || "#2f7d4f"}
+                onChange={(e) => set("cardColor", e.target.value)}
+                aria-label="Custom color"
+              />
+              <span
+                className="absolute inset-0 block rounded-full"
+                style={{ background: form.cardColor || "conic-gradient(red, yellow, lime, cyan, blue, magenta, red)" }}
+              />
+            </label>
+          </div>
         </div>
 
         <div>

@@ -99,6 +99,7 @@ export type CardListItem = {
     status: string;
     artUrl: string | null;
     artist: string | null;
+    color: string | null;
   };
   dinosaur?: {
     hp: number;
@@ -198,6 +199,7 @@ export async function searchCards(
         status: c.status,
         artUrl: c.artUrl,
         artist: c.artist,
+        color: c.cardColor,
       },
       dinosaur: d
         ? {
@@ -268,6 +270,7 @@ export async function getCardBySlug(slug: string): Promise<CardListItem | null> 
       status: card.status,
       artUrl: card.artUrl,
       artist: card.artist,
+      color: card.cardColor,
     },
     dinosaur: d
       ? {
@@ -302,6 +305,7 @@ export type CardEditDTO = {
     artUrl: string | null;
     artist: string | null;
     artCrop: { x: number; y: number; w: number; h: number } | null;
+    color: string | null;
   };
   dinosaur: {
     hp: number;
@@ -383,6 +387,7 @@ export async function getCardForEdit(slug: string): Promise<CardEditDTO | null> 
       artUrl: card.artUrl,
       artist: card.artist,
       artCrop: card.artCrop,
+      color: card.cardColor,
     },
     dinosaur:
       dino && speciesRow
@@ -478,6 +483,7 @@ export type DeckCatalogCard = {
   flavorText: string | null;
   artUrl: string | null;
   artCrop: { x: number; y: number; w: number; h: number } | null;
+  color: string | null;
   features: CardListItem["features"];
   dinosaur: CardListItem["dinosaur"];
 };
@@ -547,6 +553,7 @@ export async function getDeckCatalog(): Promise<DeckCatalogCard[]> {
     flavorText: c.flavorText,
     artUrl: c.artUrl,
     artCrop: c.artCrop,
+    color: c.cardColor,
     features: featuresByCard.get(c.id) ?? [],
     dinosaur: dinoByCard.get(c.id),
   }));

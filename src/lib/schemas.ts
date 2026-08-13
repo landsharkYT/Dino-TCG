@@ -56,6 +56,7 @@ const baseCardSchema = z.object({
   artUrl: z.string().trim().nullable().optional(),
   artist: z.string().trim().nullable().optional(),
   artCrop: artCropSchema.nullable().optional(),
+  cardColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
   features: z.array(featureLinkSchema).default([]),
 }).strict();
 

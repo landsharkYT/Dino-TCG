@@ -107,6 +107,7 @@ export async function createCard(input: unknown): Promise<ActionResult & { slug?
         artUrl: data.artUrl ?? null,
         artist: data.artist ?? null,
         artCrop: data.artCrop ?? null,
+        cardColor: data.cardColor ?? null,
       })
       .returning({ id: cards.id });
     if (data.cardType === "dinosaur" && dinoSpeciesId) {
@@ -163,6 +164,7 @@ export async function updateCard(slug: string, input: unknown): Promise<ActionRe
         artUrl: data.artUrl ?? null,
         artist: data.artist ?? null,
         artCrop: data.artCrop ?? null,
+        cardColor: data.cardColor ?? null,
       })
       .where(eq(cards.id, cardId));
 

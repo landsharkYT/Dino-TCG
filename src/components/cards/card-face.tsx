@@ -24,7 +24,57 @@ export type CardFace = {
   artSize?: { w: number; h: number } | null;
   features?: FaceFeature[];
   dinosaur?: FaceDinosaur | null;
+  color?: string | null;
 };
+
+function hexToHsl(hex: string): { h: number; s: number; l: number } {
+  const v = parseInt(hex.slice(1), 16);
+  const r = ((v >> 16) & 255) / 255;
+  const g = ((v >> 8) & 255) / 255;
+  const b = (v & 255) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  let h = 0;
+  let s = 0;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r:
+        h = (g - b) / d + (g < b ? 6 : 0);
+        break;
+      case g:
+        h = (b - r) / d + 2;
+        break;
+      default:
+        h = (r - g) / d + 4;
+    }
+    h /= 6;
+  }
+  return { h: h * 360, s: s * 100, l: l * 100 };
+}
+
+const hsl = (h: number, s: number, l: number) => `hsl(${h.toFixed(1)} ${s.toFixed(1)}% ${l.toFixed(1)}%)`;
+
+/** Derive the frame palette from a freely chosen accent color. */
+function frameFromHex(hex: string): { bg: string; border: string; title: string; text: string } {
+  const { h, s } = hexToHsl(hex);
+  return {
+    bg: hsl(h, Math.min(s, 60), 13),
+    border: hsl(h, Math.min(s, 70) + 6, 48),
+    title: hsl(h, 30, 94),
+    text: hsl(h, 18, 88),
+  };
+}
+
+export const FRAME_PRESETS: string[] = [
+  "#2f7d4f",
+  "#b98a2f",
+  "#2f7d93",
+  "#7a4fb0",
+  "#8a4f3f",
+];
 
 const FRAME: Record<string, { bg: string; border: string; title: string; text: string }> = {
   dinosaur: { bg: "#123724", border: "#2f7d4f", title: "#e8f5ec", text: "#e2efe6" },
@@ -140,7 +190,7 @@ export function FaceLayer({
   holoOffset?: { x: number; y: number } | null;
   backOffset?: { x: number; y: number } | null;
 }) {
-  const frame = FRAME[card.cardType] ?? FRAME.instant;
+  const frame = card.color ? frameFromHex(card.color) : FRAME[card.cardType] ?? FRAME.instant;
   const W = 750;
   const H = 1050;
   const pad = 28;
