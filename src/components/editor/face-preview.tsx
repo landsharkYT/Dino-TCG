@@ -6,7 +6,7 @@ import { FaceLayer, type CardFace } from "@/components/cards/card-face";
 
 type ViewMode = "2d" | "3d";
 type Finish = "normal" | "foil" | "gold" | "reverse";
-type FrameKind = "standard" | "full";
+export type FrameKind = "standard" | "full";
 
 const MAX_X = 30;
 const MAX_Y = 60;
@@ -21,11 +21,20 @@ const segment = (active: boolean) =>
     ? "rounded-[6px] bg-[#d7dbe0] px-3 py-1.5 text-sm font-semibold text-[#1d2126] disabled:opacity-40"
     : "rounded-[6px] px-3 py-1.5 text-sm text-mute hover:text-ink disabled:opacity-40";
 
-export function FacePreview({ card }: { card: CardFace }) {
+export function FacePreview({
+  card,
+  frame,
+  onFrameChange,
+}: {
+  card: CardFace;
+  frame?: FrameKind;
+  onFrameChange?: (f: FrameKind) => void;
+}) {
   const [mode, setMode] = useState<ViewMode>("2d");
   const [finish, setFinish] = useState<Finish>("normal");
-  const [frame, setFrame] = useState<FrameKind>("standard");
+  const [localFrame, setLocalFrame] = useState<FrameKind>("standard");
   const [rot, setRot] = useState({ x: 0, y: 0 });
+  const frameKind = frame ?? localFrame;
 
   const vel = useRef({ x: 0, y: 0 });
   const last = useRef({ x: 0, y: 0 });
@@ -102,11 +111,11 @@ export function FacePreview({ card }: { card: CardFace }) {
   };
 
   const changeFrame = (f: FrameKind) => {
-    setFrame(f);
+    (onFrameChange ?? setLocalFrame)(f);
     if (f === "full" && finish === "reverse") setFinish("normal");
   };
 
-  const variant = frame === "full" ? "full" : "standard";
+  const variant = frameKind === "full" ? "full" : "standard";
   const hasDino = card.cardType === "dinosaur" && !!card.dinosaur;
   const artH = hasDino ? 380 : 420;
 
@@ -186,10 +195,10 @@ export function FacePreview({ card }: { card: CardFace }) {
           ))}
           <button
             onClick={() => setFinish("reverse")}
-            disabled={frame === "full"}
+            disabled={frameKind === "full"}
             className={segment(finish === "reverse")}
             aria-pressed={finish === "reverse"}
-            title={frame === "full" ? "Reverse holo is unavailable in the Full art frame" : undefined}
+            title={frameKind === "full" ? "Reverse holo is unavailable in the Full art frame" : undefined}
           >
             Reverse holo
           </button>
@@ -199,8 +208,8 @@ export function FacePreview({ card }: { card: CardFace }) {
             <button
               key={f}
               onClick={() => changeFrame(f)}
-              className={segment(frame === f)}
-              aria-pressed={frame === f}
+              className={segment(frameKind === f)}
+              aria-pressed={frameKind === f}
             >
               {f === "standard" ? "Standard" : "Full art"}
             </button>

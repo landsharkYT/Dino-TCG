@@ -6,7 +6,14 @@ import { clearArt, setArtUrl, uploadArt } from "@/db/actions";
 
 export type CropBox = { x: number; y: number; w: number; h: number };
 
-const FRAME_ASPECT = 1.7;
+type PxBox = { x: number; y: number; w: number; h: number };
+type PxPoint = { x: number; y: number };
+
+const MOVE_THRESHOLD = 6;
+const MAX_ZOOM = 4;
+const HANDLE_HIT = 12;
+const HANDLE = 10;
+const MAX_SURFACE_H = 560;
 
 function clamp(v: number, min: number, max: number) {
   return Math.min(max, Math.max(min, v));
@@ -17,88 +24,247 @@ export function CropUploader({
   artUrl,
   crop,
   onChange,
+  artWindow,
 }: {
   slug: string | null;
   artUrl: string | null;
   crop: CropBox | null;
   onChange: (artUrl: string | null, crop: CropBox | null, size: { w: number; h: number } | null) => void;
+  artWindow: { w: number; h: number };
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [urlDraft, setUrlDraft] = useState("");
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<"move" | "nw" | "ne" | "sw" | "se" | null>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
-  const drag = useRef<{ mode: "draw" | "move"; startX: number; startY: number; box: CropBox } | null>(null);
+  const drag = useRef<{
+    mode: "draw" | "move" | "trim";
+    corner: "nw" | "ne" | "sw" | "se";
+    anchor: PxPoint;
+    start: PxPoint;
+    startDisp: PxPoint;
+    committed: PxBox;
+    active: boolean;
+  } | null>(null);
+
+  const aspect = artWindow.w / artWindow.h;
+
+  const containMax = (sw: number, sh: number): CropBox => {
+    const w = Math.min(sw, sh * aspect);
+    const h = w / aspect;
+    return { x: (sw - w) / 2 / sw, y: (sh - h) / 2 / sh, w: w / sw, h: h / sh };
+  };
+
+  const cropToPx = (c: CropBox): PxBox => {
+    const sw = nat?.w ?? 1;
+    const sh = nat?.h ?? 1;
+    return { x: c.x * sw, y: c.y * sh, w: c.w * sw, h: c.h * sh };
+  };
+
+  const pxToCrop = (b: PxBox): CropBox => {
+    const sw = nat?.w ?? 1;
+    const sh = nat?.h ?? 1;
+    return { x: b.x / sw, y: b.y / sh, w: b.w / sw, h: b.h / sh };
+  };
+
+  const view = (): { vx0: number; vy0: number; vw: number; vh: number } => {
+    const sw = nat?.w ?? 1;
+    const sh = nat?.h ?? 1;
+    const vw = Math.min(sw, sh * aspect);
+    const vh = vw / aspect;
+    return { vx0: (sw - vw) / 2, vy0: (sh - vh) / 2, vw, vh };
+  };
+
+  const fitBox = (c: CropBox): PxBox => {
+    const b = cropToPx(c);
+    const { vw, vh } = view();
+    const w = Math.min(b.w, vw);
+    const h = w / aspect;
+    const cx = clamp(b.x + b.w / 2, w / 2, Math.max(w / 2, (nat?.w ?? 1) - w / 2));
+    const cy = clamp(b.y + b.h / 2, h / 2, Math.max(h / 2, (nat?.h ?? 1) - h / 2));
+    return { x: cx - w / 2, y: cy - h / 2, w, h };
+  };
+
+  const floorW = () => (nat ? Math.min((nat.w ?? 1), artWindow.w / MAX_ZOOM) : 0);
+
+  const dispToPx = (dispX: number, dispY: number, rect: { width: number; height: number }): PxPoint => {
+    const sw = nat?.w ?? 1;
+    const sh = nat?.h ?? 1;
+    const scale = Math.max(rect.width / sw, rect.height / sh);
+    return {
+      x: (dispX - (rect.width - sw * scale) / 2) / scale,
+      y: (dispY - (rect.height - sh * scale) / 2) / scale,
+    };
+  };
+
+  const viewPoint = (c: PxPoint, rect: { width: number; height: number }) => {
+    const { vx0, vy0, vw, vh } = view();
+    return {
+      x: ((c.x - vx0) / vw) * rect.width,
+      y: ((c.y - vy0) / vh) * rect.height,
+    };
+  };
+
+  const solve = (anchor: PxPoint, ptr: PxPoint): PxBox => {
+    const sw = nat?.w ?? 1;
+    const sh = nat?.h ?? 1;
+    const dx = ptr.x - anchor.x;
+    const dy = ptr.y - anchor.y;
+    let w = Math.abs(dx);
+    let h = Math.abs(dy);
+    if (w / aspect >= h) {
+      h = w / aspect;
+    } else {
+      w = h * aspect;
+    }
+    const availX = dx >= 0 ? sw - anchor.x : anchor.x;
+    const availY = dy >= 0 ? sh - anchor.y : anchor.y;
+    w = Math.min(w, availX);
+    h = Math.min(h, availY);
+    w = Math.min(w, h * aspect);
+    h = Math.min(h, w / aspect);
+    w = Math.max(w, Math.min(floorW(), availX));
+    if (w / aspect > availY) {
+      w = availY * aspect;
+    }
+    h = w / aspect;
+    return {
+      x: dx >= 0 ? anchor.x : anchor.x - w,
+      y: dy >= 0 ? anchor.y : anchor.y - h,
+      w,
+      h,
+    };
+  };
+
+  const commit = (b: PxBox) => {
+    if (!nat) return;
+    onChange(artUrl, pxToCrop(b), nat);
+  };
+
+  const cancelDrag = () => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    if (d.active) commit(d.committed);
+  };
+
+  const cancelDragRef = useRef<() => void>(() => {});
+  cancelDragRef.current = cancelDrag;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") cancelDragRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const recordSize = () => {
     const img = imgRef.current;
     if (!img || !img.complete || img.naturalWidth === 0) return;
     const s = { w: img.naturalWidth, h: img.naturalHeight };
     setNat(s);
-    onChange(artUrl, crop ?? { x: 0, y: 0, w: 1, h: 1 }, s);
+    onChange(artUrl, crop ?? containMax(s.w, s.h), s);
   };
 
   useEffect(() => {
     recordSize();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [artUrl]);
-
-  const toNorm = (dispX: number, dispY: number, size: { w: number; h: number }): { x: number; y: number } => {
-    if (!nat) return { x: 0, y: 0 };
-    const scale = Math.max(size.w / nat.w, size.h / nat.h);
-    const offX = (size.w - nat.w * scale) / 2;
-    const offY = (size.h - nat.h * scale) / 2;
-    return {
-      x: clamp((dispX - offX) / scale / nat.w, 0, 1),
-      y: clamp((dispY - offY) / scale / nat.h, 0, 1),
-    };
-  };
+  }, [artUrl, artWindow.w, artWindow.h]);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!artUrl || !nat) return;
-    const rect = boxRef.current!.getBoundingClientRect();
-    const px = e.clientX - rect.left;
-    const py = e.clientY - rect.top;
-    const p = toNorm(px, py, { w: rect.width, h: rect.height });
-    const movable = crop && crop.w < 0.98 && crop.h < 0.98;
-    if (movable && p.x >= crop.x && p.x <= crop.x + crop.w && p.y >= crop.y && p.y <= crop.y + crop.h) {
-      drag.current = { mode: "move", startX: px, startY: py, box: crop };
+    const rect = surfaceRef.current!.getBoundingClientRect();
+    const p = dispToPx(e.clientX - rect.left, e.clientY - rect.top, rect);
+    const dispX = e.clientX - rect.left;
+    const dispY = e.clientY - rect.top;
+    const box = fitBox(crop ?? containMax(nat.w, nat.h));
+    const corners: Record<string, PxPoint> = {
+      nw: { x: box.x, y: box.y },
+      ne: { x: box.x + box.w, y: box.y },
+      sw: { x: box.x, y: box.y + box.h },
+      se: { x: box.x + box.w, y: box.y + box.h },
+    };
+    const opposite: Record<string, PxPoint> = {
+      nw: { x: box.x + box.w, y: box.y + box.h },
+      ne: { x: box.x, y: box.y + box.h },
+      sw: { x: box.x + box.w, y: box.y },
+      se: { x: box.x, y: box.y },
+    };
+    let corner: "nw" | "ne" | "sw" | "se" | null = null;
+    for (const k of ["nw", "ne", "sw", "se"] as const) {
+      const v = viewPoint(corners[k], rect);
+      if (Math.hypot(dispX - v.x, dispY - v.y) <= HANDLE_HIT) {
+        corner = k;
+        break;
+      }
+    }
+    if (corner) {
+      drag.current = {
+        mode: "trim",
+        corner,
+        anchor: opposite[corner],
+        start: p,
+        startDisp: { x: dispX, y: dispY },
+        committed: box,
+        active: false,
+      };
+    } else if (p.x >= box.x && p.x <= box.x + box.w && p.y >= box.y && p.y <= box.y + box.h) {
+      drag.current = { mode: "move", corner: "se", anchor: box, start: p, startDisp: { x: dispX, y: dispY }, committed: box, active: false };
     } else {
-      drag.current = { mode: "draw", startX: px, startY: py, box: { x: p.x, y: p.y, w: 0, h: 0 } };
+      drag.current = { mode: "draw", corner: "se", anchor: p, start: p, startDisp: { x: dispX, y: dispY }, committed: box, active: false };
     }
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = surfaceRef.current!.getBoundingClientRect();
+    const p = dispToPx(e.clientX - rect.left, e.clientY - rect.top, rect);
     const d = drag.current;
-    if (!d || !nat) return;
-    const rect = boxRef.current!.getBoundingClientRect();
-    const px = e.clientX - rect.left;
-    const py = e.clientY - rect.top;
-
-    if (d.mode === "move") {
-      const dx = (px - d.startX) / rect.width;
-      const dy = (py - d.startY) / rect.height;
-      const box = {
-        x: clamp(d.box.x + dx, 0, 1 - d.box.w),
-        y: clamp(d.box.y + dy, 0, 1 - d.box.h),
-        w: d.box.w,
-        h: d.box.h,
+    if (!d) {
+      if (!artUrl || !nat) return;
+      const box = fitBox(crop ?? containMax(nat.w, nat.h));
+      const dispX = e.clientX - rect.left;
+      const dispY = e.clientY - rect.top;
+      const onCorner = (c: PxPoint) => {
+        const v = viewPoint(c, rect);
+        return Math.hypot(dispX - v.x, dispY - v.y) <= HANDLE_HIT;
       };
-      onChange(artUrl, box, nat);
+      let zone: "move" | "nw" | "ne" | "sw" | "se" | null = null;
+      if (onCorner({ x: box.x, y: box.y })) zone = "nw";
+      else if (onCorner({ x: box.x + box.w, y: box.y })) zone = "ne";
+      else if (onCorner({ x: box.x, y: box.y + box.h })) zone = "sw";
+      else if (onCorner({ x: box.x + box.w, y: box.y + box.h })) zone = "se";
+      else if (p.x >= box.x && p.x <= box.x + box.w && p.y >= box.y && p.y <= box.y + box.h) zone = "move";
+      setHover(zone);
       return;
     }
-
-    const p = toNorm(px, py, { w: rect.width, h: rect.height });
-    let w = clamp(p.x - d.box.x, 0.05, 1 - d.box.x);
-    let h = w / FRAME_ASPECT;
-    h = Math.min(h, 1 - d.box.y);
-    w = h * FRAME_ASPECT;
-    onChange(artUrl, { x: d.box.x, y: d.box.y, w, h }, nat);
+    const rect2 = surfaceRef.current!.getBoundingClientRect();
+    const pp = dispToPx(e.clientX - rect2.left, e.clientY - rect2.top, rect2);
+    if (!d.active) {
+      const dist = Math.hypot(e.clientX - rect.left - d.startDisp.x, e.clientY - rect.top - d.startDisp.y);
+      if (dist < MOVE_THRESHOLD) return;
+      d.active = true;
+    }
+    const sw = nat?.w ?? 1;
+    const sh = nat?.h ?? 1;
+    if (d.mode === "move") {
+      const b = d.committed;
+      commit({
+        x: clamp(b.x + pp.x - d.start.x, 0, sw - b.w),
+        y: clamp(b.y + pp.y - d.start.y, 0, sh - b.h),
+        w: b.w,
+        h: b.h,
+      });
+    } else {
+      const b = solve(d.anchor, pp);
+      commit(b);
+    }
   };
 
-  const onPointerUp = () => {
+  const endDrag = () => {
     drag.current = null;
   };
 
@@ -114,7 +280,7 @@ export function CropUploader({
       setError(result.error);
       return;
     }
-    onChange(result.artUrl ?? null, { x: 0, y: 0, w: 1, h: 1 }, nat);
+    onChange(result.artUrl ?? null, null, nat);
   };
 
   const onUrl = async () => {
@@ -131,12 +297,15 @@ export function CropUploader({
       setError(result.error);
       return;
     }
-    onChange(url, { x: 0, y: 0, w: 1, h: 1 }, nat);
+    onChange(url, null, nat);
   };
+
+  const fitted = artUrl && nat ? fitBox(crop ?? containMax(nat.w, nat.h)) : null;
+  const { vx0, vy0, vw, vh } = view();
 
   return (
     <div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <label className="cursor-pointer rounded-md border border-line bg-panel-hi px-3 py-1.5 text-sm text-ink hover:bg-panel-hi">
           {busy ? "Uploading…" : artUrl ? "Replace art" : "Upload art"}
           <input
@@ -162,10 +331,10 @@ export function CropUploader({
         {artUrl && (
           <button
             type="button"
-            onClick={() => onChange(artUrl, { x: 0, y: 0, w: 1, h: 1 }, nat)}
+            onClick={() => onChange(artUrl, nat ? containMax(nat.w, nat.h) : null, nat)}
             className="rounded-md border border-line px-3 py-1.5 text-sm text-ink hover:bg-panel-hi"
           >
-            Reset crop
+            Full frame
           </button>
         )}
       </div>
@@ -195,14 +364,22 @@ export function CropUploader({
       {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
       {artUrl && (
         <div className="mt-3">
-          <p className="mb-1 text-xs text-mute">Drag to frame the art (cropped to the card frame)</p>
+          <p className="mb-1 text-xs text-mute">Drag outside to reframe, corners to trim, inside to move</p>
           <div
-            ref={boxRef}
-            style={{ aspectRatio: String(FRAME_ASPECT) }}
-            className="relative w-full cursor-crosshair touch-none select-none overflow-hidden rounded-lg border border-line bg-black"
+            ref={surfaceRef}
+            style={{
+              aspectRatio: String(aspect),
+              width: `min(100%, ${(MAX_SURFACE_H * aspect).toFixed(1)}px)`,
+              marginInline: "auto",
+            }}
+            className={`relative w-full select-none touch-none overflow-hidden rounded-lg border border-line bg-black ${
+              hover ? (hover === "move" ? "cursor-grab" : hover === "nw" || hover === "se" ? "cursor-nwse-resize" : "cursor-nesw-resize") : "cursor-crosshair"
+            }`}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onPointerLeave={() => setHover(null)}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -213,16 +390,54 @@ export function CropUploader({
               draggable={false}
               onLoad={recordSize}
             />
-            {crop && (
-              <div
-                className="absolute border-2 border-white/80 bg-white/10"
-                style={{
-                  left: `${crop.x * 100}%`,
-                  top: `${crop.y * 100}%`,
-                  width: `${crop.w * 100}%`,
-                  height: `${crop.h * 100}%`,
-                }}
-              />
+            {fitted && (
+              <>
+                <div
+                  className="absolute bg-black/60"
+                  style={{ left: 0, top: 0, width: "100%", height: `${((fitted.y - vy0) / vh) * 100}%` }}
+                />
+                <div
+                  className="absolute bg-black/60"
+                  style={{ left: 0, bottom: 0, width: "100%", height: `${((vy0 + vh - (fitted.y + fitted.h)) / vh) * 100}%` }}
+                />
+                <div
+                  className="absolute bg-black/60"
+                  style={{ left: 0, top: `${((fitted.y - vy0) / vh) * 100}%`, width: `${((fitted.x - vx0) / vw) * 100}%`, height: `${(fitted.h / vh) * 100}%` }}
+                />
+                <div
+                  className="absolute bg-black/60"
+                  style={{ right: 0, top: `${((fitted.y - vy0) / vh) * 100}%`, width: `${((vx0 + vw - (fitted.x + fitted.w)) / vw) * 100}%`, height: `${(fitted.h / vh) * 100}%` }}
+                />
+                <div
+                  className="absolute border-2 border-white"
+                  style={{
+                    left: `${((fitted.x - vx0) / vw) * 100}%`,
+                    top: `${((fitted.y - vy0) / vh) * 100}%`,
+                    width: `${(fitted.w / vw) * 100}%`,
+                    height: `${(fitted.h / vh) * 100}%`,
+                  }}
+                />
+                {(
+                  [
+                    ["nw", `${((fitted.x - vx0) / vw) * 100}%`, `${((fitted.y - vy0) / vh) * 100}%`],
+                    ["ne", `${((fitted.x + fitted.w - vx0) / vw) * 100}%`, `${((fitted.y - vy0) / vh) * 100}%`],
+                    ["sw", `${((fitted.x - vx0) / vw) * 100}%`, `${((fitted.y + fitted.h - vy0) / vh) * 100}%`],
+                    ["se", `${((fitted.x + fitted.w - vx0) / vw) * 100}%`, `${((fitted.y + fitted.h - vy0) / vh) * 100}%`],
+                  ] as const
+                ).map(([k, l, t]) => (
+                  <div
+                    key={k}
+                    className="absolute border-[1.5px] border-[#1d2126] bg-white"
+                    style={{
+                      left: l,
+                      top: t,
+                      width: HANDLE,
+                      height: HANDLE,
+                      transform: "translate(-50%, -50%)",
+                    }}
+                  />
+                ))}
+              </>
             )}
           </div>
         </div>

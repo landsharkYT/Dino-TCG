@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { FacePreview } from "@/components/editor/face-preview";
+import { FacePreview, type FrameKind } from "@/components/editor/face-preview";
 import type { CardFace } from "@/components/cards/card-face";
 import { CropUploader, type CropBox } from "@/components/editor/crop-uploader";
 import { changeCardStatus, createCard, saveCardVersion, updateCard } from "@/db/actions";
@@ -65,6 +65,7 @@ export function CardForm({
   });
   const [featureFilter, setFeatureFilter] = useState("");
   const [saving, setSaving] = useState(false);
+  const [frame, setFrame] = useState<FrameKind>("standard");
 
   const [cardSlug, setCardSlug] = useState<string | null>(slug ?? null);
 
@@ -218,6 +219,17 @@ export function CardForm({
           </label>
         </div>
 
+        <div>
+          <p className="mb-1 text-xs font-medium text-mute">Artwork</p>
+          <CropUploader
+            slug={mode === "edit" ? cardSlug : null}
+            artUrl={art.url}
+            crop={art.crop}
+            artWindow={frame === "full" ? { w: 750 - 12, h: 1050 - 12 } : { w: 750 - 28 * 2, h: isDino ? 380 : 420 }}
+            onChange={(url, crop, size) => setArt({ url, crop, size })}
+          />
+        </div>
+
         {isDino && (
           <div className="grid grid-cols-2 gap-3 rounded-lg border border-line bg-panel p-3 sm:grid-cols-4">
             {(["hp", "atk", "def", "size"] as const).map((key) => (
@@ -324,16 +336,6 @@ export function CardForm({
           </div>
         </div>
 
-        <div>
-          <p className="mb-1 text-xs font-medium text-mute">Artwork</p>
-          <CropUploader
-            slug={mode === "edit" ? cardSlug : null}
-            artUrl={art.url}
-            crop={art.crop}
-            onChange={(url, crop, size) => setArt({ url, crop, size })}
-          />
-        </div>
-
         <div className="flex items-center gap-3 border-t border-line pt-4">
           <button
             onClick={doSave}
@@ -353,7 +355,7 @@ export function CardForm({
       <div className="lg:sticky lg:top-6 lg:self-start">
         <div className="rounded-xl border border-line bg-panel p-4">
           <p className="mb-3 text-xs font-medium uppercase tracking-wide text-mute">Live preview</p>
-          <FacePreview card={face} />
+          <FacePreview card={face} frame={frame} onFrameChange={setFrame} />
         </div>
 
         {mode === "edit" && (

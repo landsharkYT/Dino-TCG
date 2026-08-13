@@ -69,6 +69,9 @@ The visual treatment of a card face, chosen while previewing: Normal, Foil (rain
 **Frame**:
 The layout variant of a card face in the preview: Standard (type-colored gradient frame around a wide art window) or Full art (art bleeds edge-to-edge with dark text-backing strips). A preview affordance only; not yet a stored card attribute. (Decided: ADR 0003, amendment.)
 
+**Crop window**:
+The rectangle that IS a card's art output — exact WYSIWYG: the pixels inside it are precisely the pixels the card shows, nothing cropped off, nothing extra, at any source aspect. Its aspect follows the destination window per Frame (Standard 1.7, Full art ≈0.74), enforced in source-pixel space (a normalized-only enforcement would make odd-aspect uploads letterbox or off-cut on the card). The **Full frame** is the no-crop state. **Reframe** is the opposite-corner marquee gesture (threshold ~6px; Esc cancels); **trim** is the aspect-locked corner-handle resize; drag inside **moves** the window. A **zoom floor** silently caps the window at 4× magnification. (Decided: ADR 0005.)
+
 **Holo layer**:
 The material beneath the print that gives a foil card its character: it carries the etch and produces the sheen. It sits below the artwork and the frame, so the etch is only visible where the print is thin or absent — the art window stays clean, the frame and edges glint. (The reflective *sheen paint* itself is a flush laminate over the whole card, art included.) Reverse holo is the same flush laminate with a cooler ice-blue reflective palette.
 _Avoid_: foil overlay, sheen layer
