@@ -1,7 +1,15 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FeatureTip } from "./feature-tip";
+
 export type FaceFeature = {
+  slug?: string;
   name: string;
   value?: number | null;
   kind?: string;
+  group?: string | null;
+  behaviorText?: string | null;
 };
 
 export type FaceDinosaur = {
@@ -179,6 +187,12 @@ export function FaceLayer({
   holoSheen = null,
   holoOffset = null,
   backOffset = null,
+  featureTips = false,
+  tipIdPrefix = "face-tip",
+  onFeatureActivate,
+  onFeaturePin,
+  onFeatureDeactivate,
+  activeFeatureSlug = null,
 }: {
   card: CardFace;
   className?: string;
@@ -189,6 +203,12 @@ export function FaceLayer({
   holoSheen?: HoloSheen | null;
   holoOffset?: { x: number; y: number } | null;
   backOffset?: { x: number; y: number } | null;
+  featureTips?: boolean;
+  tipIdPrefix?: string;
+  onFeatureActivate?: (feature: FaceFeature, el: SVGElement) => void;
+  onFeaturePin?: (feature: FaceFeature, el: SVGElement) => void;
+  onFeatureDeactivate?: () => void;
+  activeFeatureSlug?: string | null;
 }) {
   const frame = card.color ? frameFromHex(card.color) : FRAME[card.cardType] ?? FRAME.instant;
   const W = 750;
@@ -210,10 +230,28 @@ export function FaceLayer({
     ? { x: 6, y: 6, w: W - 12, h: H - 12, rx: 28 }
     : { x: pad, y: bodyTop, w: innerW, h: artH, rx: 14 };
 
+  /** Natural size of the art source. Persisted for new cards; inferred for legacy ones: a designer crops
+ *  within a rect-aspect box, so the stored crop fractions encode the image aspect (a = rectAspect * h / w). */
+const artSource = (
+  size: { w: number; h: number } | null | undefined,
+  crop: { x: number; y: number; w: number; h: number } | null | undefined,
+  rectAspect: number,
+): { w: number; h: number } => {
+  if (size) return size;
+  let inferred = null;
+  if (crop && crop.w > 0 && crop.h > 0) {
+    const a = rectAspect * (crop.h / crop.w);
+    if (Number.isFinite(a) && a > 0.05 && a < 20) inferred = a;
+  }
+  return { w: inferred ?? rectAspect, h: 1 };
+};
+
+const artSrc = artSource(card.artSize, card.artCrop, artRect.w / artRect.h);
+
   const artWindow = (() => {
     const crop = card.artCrop ?? { x: 0, y: 0, w: 1, h: 1 };
-    const sw = card.artSize?.w ?? 1;
-    const sh = card.artSize?.h ?? 1;
+    const sw = artSrc.w;
+    const sh = artSrc.h;
     const cx = crop.x * sw;
     const cy = crop.y * sh;
     if (!fullArt) return { x: cx, y: cy, w: crop.w * sw, h: crop.h * sh };
@@ -246,26 +284,27 @@ export function FaceLayer({
   const traits = (card.features ?? []).filter((f) => f.kind === "trait" || f.kind === "both");
   const keywords = (card.features ?? []).filter((f) => f.kind !== "trait" && f.kind !== "both");
   const maxChars = Math.max(1, Math.floor(textMaxWidth / (textFontSize * 0.52)));
-  const wrapRows = (rows: string[]) => {
-    const parts = rows.join(", ").split(", ");
-    const lines: string[] = [];
-    let line = "";
-    for (const part of parts) {
-      const candidate = line ? `${line}, ${part}` : part;
-      if (candidate.length > maxChars && line) {
+  /** Group feature tokens into lines by character budget; every token keeps its feature. */
+  const wrapParts = (feats: FaceFeature[]) => {
+    const lines: FaceFeature[][] = [];
+    let line: FaceFeature[] = [];
+    let budget = 0;
+    for (const f of feats) {
+      const token = `${f.name}${f.value != null ? ` ${f.value}` : ""}`;
+      const sep = line.length > 0 ? 2 : 0;
+      if (line.length > 0 && budget + sep + token.length > maxChars) {
         lines.push(line);
-        line = part;
-      } else {
-        line = candidate;
+        line = [];
+        budget = 0;
       }
+      line.push(f);
+      budget += (line.length > 1 ? sep : 0) + token.length;
     }
-    if (line) lines.push(line);
+    if (line.length > 0) lines.push(line);
     return lines;
   };
-  const traitRows = traits.map((f) => `${f.name}${f.value != null ? ` ${f.value}` : ""}`);
-  const keywordRows = keywords.map((f) => `${f.name}${f.value != null ? ` ${f.value}` : ""}`);
-  const traitLines = wrapRows(traitRows);
-  const keywordLines = wrapRows(keywordRows);
+  const traitLines = wrapParts(traits);
+  const keywordLines = wrapParts(keywords);
   const featureCount = traitLines.length + keywordLines.length;
   const typeY = bodyTop + artH + textGap;
   const rulesY = typeY + perLine + featureCount * perLine + (featureCount > 0 ? 58 : 0);
@@ -343,8 +382,8 @@ export function FaceLayer({
             href={card.artUrl}
             x="0"
             y="0"
-            width={card.artSize?.w ?? 1}
-            height={card.artSize?.h ?? 1}
+            width={artSrc.w}
+            height={artSrc.h}
             preserveAspectRatio="none"
             transform={artTransform}
           />
@@ -478,6 +517,59 @@ export function FaceLayer({
     </>
   );
 
+  const featureText = (lines: FaceFeature[][], firstLineY: number) => (
+    <text x={bodyX} y={firstLineY} fontSize={textFontSize} fontWeight="400" fill={frame.text}>
+      {lines.map((line, i) =>
+        line.map((f, j) => {
+          const token = `${f.name}${f.value != null ? ` ${f.value}` : ""}`;
+          const tspan = (key: string) =>
+            featureTips ? (
+              <tspan
+                key={key}
+                x={j === 0 ? bodyX : undefined}
+                dy={j === 0 && i > 0 ? perLine : undefined}
+                data-face-feature={f.slug}
+                className={activeFeatureSlug === f.slug ? "face-feature face-feature-active" : "face-feature"}
+                tabIndex={0}
+                role="text"
+                aria-describedby={`${tipIdPrefix}-${uid}-${f.slug}`}
+                onPointerEnter={(e) => onFeatureActivate?.(f, e.currentTarget)}
+                onPointerDown={(e) => {
+                  if (e.pointerType === "touch") onFeaturePin?.(f, e.currentTarget);
+                }}
+                onPointerLeave={() => onFeatureDeactivate?.()}
+                onFocus={(e) => onFeatureActivate?.(f, e.currentTarget)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    onFeatureDeactivate?.();
+                    (e.currentTarget as SVGElement).blur?.();
+                  }
+                }}
+              >
+                {token}
+              </tspan>
+            ) : (
+              <tspan
+                key={key}
+                x={j === 0 ? bodyX : undefined}
+                dy={j === 0 && i > 0 ? perLine : undefined}
+              >
+                {token}
+              </tspan>
+            );
+          return [
+            tspan(`${i}-${j}`),
+            j < line.length - 1 ? (
+              <tspan key={`${i}-${j}-sep`} className="face-feature-sep">
+                {", "}
+              </tspan>
+            ) : null,
+          ];
+        }),
+      )}
+    </text>
+  );
+
   const front = (
     <>
       <text x={bodyX} y={typeY} fontSize={textFontSize} fontWeight="700" letterSpacing="1" fill={frame.title}>
@@ -486,30 +578,8 @@ export function FaceLayer({
       </text>
       {featureCount > 0 && (
         <>
-          {traitLines.length > 0 && (
-            <text x={bodyX} y={typeY + perLine} fontSize={textFontSize} fontWeight="400" fill={frame.text}>
-              {traitLines.map((line, i) => (
-                <tspan key={i} x={bodyX} dy={i === 0 ? 0 : perLine}>
-                  {line}
-                </tspan>
-              ))}
-            </text>
-          )}
-          {keywordLines.length > 0 && (
-            <text
-              x={bodyX}
-              y={typeY + perLine + traitLines.length * perLine}
-              fontSize={textFontSize}
-              fontWeight="400"
-              fill={frame.text}
-            >
-              {keywordLines.map((line, i) => (
-                <tspan key={i} x={bodyX} dy={i === 0 ? 0 : perLine}>
-                  {line}
-                </tspan>
-              ))}
-            </text>
-          )}
+          {traitLines.length > 0 && featureText(traitLines, typeY + perLine)}
+          {keywordLines.length > 0 && featureText(keywordLines, typeY + perLine + traitLines.length * perLine)}
           <line x1={bodyX} y1={rulesY - 34} x2={W - bodyX} y2={rulesY - 34} stroke={frame.border} strokeWidth="2" opacity="0.55" />
         </>
       )}
@@ -597,6 +667,81 @@ export function FaceLayer({
   );
 }
 
-export function CardFaceSvg({ card, className }: { card: CardFace; className?: string }) {
-  return <FaceLayer card={card} className={className} />;
+export function CardFaceSvg({
+  card,
+  className,
+  featureTips = false,
+}: {
+  card: CardFace;
+  className?: string;
+  featureTips?: boolean;
+}) {
+  const uid = `c${card.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+  const tipIdPrefix = "face-tip";
+  const [tip, setTip] = useState<{ feature: FaceFeature; rect: DOMRect } | null>(null);
+  const [pinned, setPinned] = useState(false);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const show = useCallback((feature: FaceFeature, el: SVGElement) => {
+    if (hideTimer.current) {
+      clearTimeout(hideTimer.current);
+      hideTimer.current = null;
+    }
+    setTip({ feature, rect: el.getBoundingClientRect() });
+  }, []);
+
+  const hide = useCallback(() => {
+    if (hideTimer.current) {
+      clearTimeout(hideTimer.current);
+      hideTimer.current = null;
+    }
+    setPinned(false);
+    setTip(null);
+  }, []);
+
+  const scheduleHide = useCallback(() => {
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(setTip, 160, null);
+  }, []);
+
+  const pin = useCallback(
+    (feature: FaceFeature, el: SVGElement) => {
+      setPinned(true);
+      show(feature, el);
+    },
+    [show],
+  );
+
+  useEffect(() => {
+    if (!featureTips) return;
+    const onDown = (e: PointerEvent) => {
+      if (pinned && !(e.target as Element)?.closest?.("[data-face-feature]")) hide();
+    };
+    window.addEventListener("pointerdown", onDown);
+    return () => window.removeEventListener("pointerdown", onDown);
+  }, [featureTips, pinned, hide]);
+
+  return (
+    <>
+      <FaceLayer
+        card={card}
+        className={className}
+        uid={uid}
+        featureTips={featureTips}
+        activeFeatureSlug={tip?.feature.slug ?? null}
+        onFeatureActivate={show}
+        onFeaturePin={pin}
+        onFeatureDeactivate={scheduleHide}
+      />
+      {featureTips && tip && (
+        <FeatureTip
+          anchor={tip.rect}
+          feature={tip.feature}
+          id={`${tipIdPrefix}-${uid}-${tip.feature.slug}`}
+          pinned={pinned}
+          onDismiss={hide}
+        />
+      )}
+    </>
+  );
 }

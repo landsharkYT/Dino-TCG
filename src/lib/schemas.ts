@@ -46,6 +46,11 @@ export const artCropSchema = z.object({
   h: z.number().positive(),
 });
 
+export const artSizeSchema = z.object({
+  w: z.number().positive(),
+  h: z.number().positive(),
+});
+
 const baseCardSchema = z.object({
   name: z.string().trim().min(1),
   slug: slugSchema.optional(),
@@ -56,6 +61,7 @@ const baseCardSchema = z.object({
   artUrl: z.string().trim().nullable().optional(),
   artist: z.string().trim().nullable().optional(),
   artCrop: artCropSchema.nullable().optional(),
+  artSize: artSizeSchema.nullable().optional(),
   cardColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
   features: z.array(featureLinkSchema).default([]),
 }).strict();

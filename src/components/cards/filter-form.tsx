@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { Dropdown } from "@/components/ui/dropdown";
 
-export type FilterNames = "q" | "type" | "costMin" | "costMax" | "sizeMin" | "sizeMax" | "feature" | "family" | "sort" | "page";
+export type FilterNames = "q" | "type" | "costMin" | "costMax" | "sizeMin" | "sizeMax" | "feature" | "family" | "sort" | "dir" | "page";
 
 export type FilterState = Partial<Record<FilterNames, string>>;
 
@@ -94,20 +94,9 @@ export function FilterForm({
             triggerClassName={inputCls}
           />
         </label>
-        <label className="flex flex-col gap-1">
-          <span className={labelCls}>Sort</span>
-          <Dropdown
-            name="sort"
-            value={filters.sort ?? "name"}
-            options={[
-              { value: "name", label: "Name" },
-              { value: "cost", label: "Cost" },
-              { value: "type", label: "Type" },
-            ]}
-            triggerClassName={inputCls}
-          />
-        </label>
       </div>
+      <input type="hidden" name="sort" value={filters.sort ?? "name"} readOnly />
+      <input type="hidden" name="dir" defaultValue={filters.dir ?? ""} readOnly />
       <div className="mt-3 flex gap-2">
         <button
           type="submit"

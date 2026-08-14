@@ -59,3 +59,7 @@ CONTEXT.md
 ChatgptRec.txt
 /docs/adr/
 
+.opencode
+
+# run.sh process bookkeeping
+.run/

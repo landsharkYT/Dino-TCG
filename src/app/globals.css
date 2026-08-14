@@ -102,3 +102,136 @@ input[type="search"]::-webkit-search-cancel-button {
   transform: translateX(-50%) translateY(0);
   transition-delay: 0.08s;
 }
+
+/* Card-face keyword/trait hotspots (SVG tspans). Underline is a
+   hover/focus affordance only — the face stays pristine at rest. */
+.face-feature {
+  cursor: pointer;
+  text-anchor: inherit;
+}
+
+.face-feature:hover,
+.face-feature:focus-visible,
+.face-feature-active {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.face-feature:focus-visible {
+  outline: none;
+}
+
+.face-feature-sep {
+  user-select: none;
+}
+
+/* Feature tooltip (portaled; see CONTEXT.md "Feature tooltip"). */
+.feature-tip {
+  position: fixed;
+  z-index: 60;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--color-line-strong);
+  background: #171b20;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  opacity: 0;
+  animation: feature-tip-in 0.14s ease forwards;
+  pointer-events: auto;
+}
+
+@keyframes feature-tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.feature-tip-arrow {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: #171b20;
+  border-left: 1px solid var(--color-line-strong);
+  border-bottom: 1px solid var(--color-line-strong);
+  left: 50%;
+  transform: translateX(-50%) rotate(-45deg);
+}
+
+.feature-tip-arrow-above {
+  bottom: -5px;
+}
+
+.feature-tip-arrow-below {
+  top: -5px;
+  transform: translateX(-50%) rotate(135deg);
+}
+
+.feature-tip-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.feature-tip-name {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.feature-tip-value {
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: #10231a;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.feature-tip-kind,
+.feature-tip-group {
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line-strong);
+  color: var(--color-mute);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.7;
+}
+
+.feature-tip-body {
+  color: var(--color-ink);
+}
+
+.feature-tip-body-empty {
+  color: var(--color-faint);
+  font-style: italic;
+}
+
+.feature-tip-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  border: none;
+  background: none;
+  color: var(--color-faint);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px;
+}
+
+.feature-tip-close:hover {
+  color: var(--color-ink);
+}

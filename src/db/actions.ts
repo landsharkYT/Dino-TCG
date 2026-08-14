@@ -108,6 +108,7 @@ export async function createCard(input: unknown): Promise<ActionResult & { slug?
         artUrl: data.artUrl ?? null,
         artist: data.artist ?? null,
         artCrop: data.artCrop ?? null,
+        artSize: data.artSize ?? null,
         cardColor: data.cardColor ?? null,
       })
       .returning({ id: cards.id });
@@ -166,6 +167,7 @@ export async function updateCard(slug: string, input: unknown): Promise<ActionRe
         artUrl: data.artUrl ?? null,
         artist: data.artist ?? null,
         artCrop: data.artCrop ?? null,
+        artSize: data.artSize ?? null,
         cardColor: data.cardColor ?? null,
       })
       .where(eq(cards.id, cardId));
@@ -309,7 +311,7 @@ export async function clearArt(slug: string): Promise<ActionResult> {
   if (!slug || slug.startsWith("__")) return { ok: true };
   const existing = await db.select({ artUrl: cards.artUrl }).from(cards).where(eq(cards.slug, slug)).limit(1);
   if (existing.length === 0) return { ok: false, error: "Card not found" };
-  await db.update(cards).set({ artUrl: null, artCrop: null }).where(eq(cards.slug, slug));
+  await db.update(cards).set({ artUrl: null, artCrop: null, artSize: null }).where(eq(cards.slug, slug));
   if (existing[0].artUrl) await deleteOwnedArt(existing[0].artUrl);
   markBackupDirty();
   revalidatePath("/editor/" + slug);
@@ -397,6 +399,7 @@ export async function duplicateCard(slug: string): Promise<ActionResult & { slug
         artUrl: src.artUrl,
         artist: src.artist,
         artCrop: src.artCrop,
+        artSize: src.artSize,
         cardColor: src.cardColor,
       })
       .returning({ id: cards.id });

@@ -44,6 +44,7 @@ export function CardForm({
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const [note, setNote] = useState("");
   const [form, setForm] = useState({
     name: initial?.card.name ?? "",
@@ -69,6 +70,8 @@ export function CardForm({
     size: null,
   });
   const [featureFilter, setFeatureFilter] = useState("");
+  const [sizeLen, setSizeLen] = useState("");
+  const [sizeMass, setSizeMass] = useState("");
   const [saving, setSaving] = useState(false);
   const [frame, setFrame] = useState<FrameKind>("standard");
 
@@ -78,6 +81,14 @@ export function CardForm({
     setForm((f) => ({ ...f, [key]: value }));
 
   const isDino = form.cardType === "dinosaur";
+
+  const sCalc = useMemo(() => {
+    const L = Number.parseFloat(sizeLen);
+    const M = Number.parseFloat(sizeMass);
+    if (!Number.isFinite(L) || !Number.isFinite(M) || L <= 0 || M <= 0) return null;
+    const raw = 1.5 * Math.log10(L * M);
+    return { raw, rounded: Math.min(10, Math.max(1, Math.round(raw))) };
+  }, [sizeLen, sizeMass]);
 
   const face: CardFace = useMemo(
     () => ({
@@ -155,6 +166,7 @@ export function CardForm({
       router.refresh();
     } else {
       router.refresh();
+      setSaved(true);
     }
   };
 
@@ -266,6 +278,51 @@ export function CardForm({
                 />
               </label>
             ))}
+          </div>
+        )}
+
+        {isDino && (
+          <div className="rounded-lg border border-line bg-panel p-3">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-mute">Size calculator</p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <label className={labelCls}>
+                Length (m)
+                <input
+                  className={inputCls}
+                  type="number"
+                  min={0}
+                  step="any"
+                  inputMode="decimal"
+                  placeholder="e.g. 12.3"
+                  value={sizeLen}
+                  onChange={(e) => setSizeLen(e.target.value)}
+                />
+              </label>
+              <label className={labelCls}>
+Mass (kg)
+                <input
+                  className={inputCls}
+                  type="number"
+                  min={0}
+                  step="any"
+                  inputMode="decimal"
+                  placeholder="e.g. 7000"
+                  value={sizeMass}
+                  onChange={(e) => setSizeMass(e.target.value)}
+                />
+              </label>
+              <div className={labelCls}>
+                <span className="text-xs font-medium text-mute">Calculated size (S)</span>
+                <div className="flex items-baseline gap-2 rounded-md border border-line bg-field px-3 py-1.5">
+                  <span className="text-lg font-semibold text-ink">{sCalc ? sCalc.rounded : "—"}</span>
+                  {sCalc && <span className="text-xs text-faint">raw {sCalc.raw.toFixed(2)}</span>}
+                </div>
+              </div>
+            </div>
+            <p className="mt-2 text-[11px] text-faint">
+              S = 1.5 × log₁₀(L × M). A creature's board presence from visual footprint (length) and bulk (mass);
+              base-10 log compresses exponential mass differences, ×1.5 spreads it onto the 1–10 scale.
+            </p>
           </div>
         )}
 
@@ -382,11 +439,7 @@ export function CardForm({
           >
             {saving ? "Saving…" : mode === "create" ? "Create card" : "Save changes"}
           </button>
-          {mode === "edit" && (
-            <span className="text-xs text-mute">
-              Saving edits the working copy; a version is snapshotted on status change only.
-            </span>
-          )}
+          {mode === "edit" && <span className="text-xs text-mute">{saved ? "Saved" : ""}</span>}
         </div>
       </div>
 

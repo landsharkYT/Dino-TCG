@@ -6,6 +6,7 @@ import { CardFaceSvg, type CardFace } from "@/components/cards/card-face";
 import { CardZoomBar, useCardZoom } from "@/components/cards/card-zoom";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dropdown } from "@/components/ui/dropdown";
+import { DEFAULT_SORT, SORT_DEFAULT_DIR, SORT_KEYS, SORT_LABELS, flipDir, type SortKey } from "@/lib/card-sort";
 import { CARD_TYPES } from "@/lib/schemas";
 import {
   COPY_LIMIT,
@@ -81,6 +82,8 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
   const [dragOver, setDragOver] = useState(false);
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("");
+  const [poolSort, setPoolSort] = useState<SortKey>(DEFAULT_SORT);
+  const [poolInverted, setPoolInverted] = useState(false);
   const [copied, setCopied] = useState(false);
   const [ready, setReady] = useState(false);
   const { zoom, level, zoomOut, zoomIn } = useCardZoom(ZOOM_KEY);
@@ -287,16 +290,42 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
     void importFile(e.dataTransfer.files?.[0]);
   };
 
+  const effDir = poolInverted ? flipDir(SORT_DEFAULT_DIR[poolSort]) : SORT_DEFAULT_DIR[poolSort];
+
   const validation = useMemo(() => validateDeck(activeDeck, knownSlugs), [activeDeck, knownSlugs]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return cards.filter((c) => {
-      if (typeFilter && c.cardType !== typeFilter) return false;
-      if (!q) return true;
-      return c.name.toLowerCase().includes(q) || (c.rulesText ?? "").toLowerCase().includes(q);
-    });
-  }, [cards, query, typeFilter]);
+    const k = effDir === "asc" ? 1 : -1;
+    const miss = effDir === "asc" ? 9999 : 0;
+    const num = (c: DeckCatalogCard, key: "size" | "atk" | "hp") => c.dinosaur?.[key] ?? miss;
+    return cards
+      .filter((c) => {
+        if (typeFilter && c.cardType !== typeFilter) return false;
+        if (!q) return true;
+        return c.name.toLowerCase().includes(q) || (c.rulesText ?? "").toLowerCase().includes(q);
+      })
+      .sort((a, b) => {
+        switch (poolSort) {
+          case "name":
+            return k * a.name.localeCompare(b.name);
+          case "type":
+            return k * a.cardType.localeCompare(b.cardType);
+          case "cost":
+            return k * (a.biomassCost - b.biomassCost);
+          case "created":
+            return k * (+new Date(a.createdAt) - +new Date(b.createdAt));
+          case "edited":
+            return k * (+new Date(a.updatedAt) - +new Date(b.updatedAt));
+          case "size":
+          case "atk":
+          case "hp":
+            return k * (num(a, poolSort) - num(b, poolSort));
+          default:
+            return 0;
+        }
+      });
+  }, [cards, query, typeFilter, poolSort, effDir]);
 
   const deckRows = useMemo(() => {
     return Object.entries(activeDeck)
@@ -572,13 +601,34 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
         </div>
       </div>
       <div>
-        <div className="mb-3 grid grid-cols-2 gap-3">
+        <div className="mb-3 flex items-center gap-3">
           <input
             className={inputCls}
             placeholder="Search the pool…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Dropdown
+              value={poolSort}
+              onChange={(v) => {
+                setPoolSort(v as SortKey);
+                setPoolInverted(false);
+              }}
+              options={SORT_KEYS.map((k) => ({ value: k, label: SORT_LABELS[k] }))}
+              title="Sort cards"
+              triggerClassName="flex w-40 items-center justify-between gap-2 rounded-md border border-line bg-field px-2.5 py-1.5 text-sm text-ink hover:bg-panel-hi"
+            />
+            <button
+              type="button"
+              onClick={() => setPoolInverted((v) => !v)}
+              aria-label="Reverse sort direction"
+              data-tip="Reverse sort direction"
+              className="shrink-0 rounded-md border border-line bg-field px-2.5 py-1.5 text-sm text-mute hover:bg-panel-hi hover:text-ink"
+            >
+              {effDir === "asc" ? "↓" : "↑"}
+            </button>
+          </div>
         </div>
         <div className="mb-4 flex flex-wrap gap-1.5">
           {["", ...CARD_TYPES].map((t) => {
@@ -619,7 +669,7 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
                       atLimit ? "border-line opacity-50" : "border-line hover:border-line-strong"
                     }`}
                   >
-                    <CardFaceSvg card={c as CardFace} className="block w-full" />
+                    <CardFaceSvg card={c as CardFace} className="block w-full" featureTips />
                     {qty > 0 && (
                       <span className="absolute right-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold text-white">
                         ×{qty}

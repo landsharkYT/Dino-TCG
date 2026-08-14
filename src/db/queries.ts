@@ -2,6 +2,7 @@ import {
   and,
   asc,
   count,
+  desc,
   eq,
   gte,
   inArray,
@@ -99,6 +100,8 @@ export type CardListItem = {
     status: string;
     artUrl: string | null;
     artist: string | null;
+    artCrop: { x: number; y: number; w: number; h: number } | null;
+    artSize: { w: number; h: number } | null;
     color: string | null;
   };
   dinosaur?: {
@@ -115,20 +118,35 @@ export type CardListItem = {
     kind: string;
     group: string | null;
     value: number | null;
+    behaviorText: string | null;
   }[];
 };
 
-const sortBy: Record<string, ReturnType<typeof asc>> = {
-  name: asc(cards.name),
-  cost: asc(cards.biomassCost),
-  type: asc(cards.cardType),
+/** Column/order expression for a validated sort key + direction. */
+const orderFor = (sort: string, dir: "asc" | "desc"): SQL => {
+  const f = dir === "asc" ? asc : desc;
+  switch (sort) {
+    case "created":
+      return f(cards.createdAt);
+    case "edited":
+      return f(cards.updatedAt);
+    case "size":
+    case "atk":
+    case "hp":
+      return f(
+        sql`coalesce((select dinosaur_cards.${sql.raw(sort)} from dinosaur_cards where dinosaur_cards.card_id = ${cards.id}), ${dir === "asc" ? 9999 : 0})`,
+      );
+    default:
+      return f(cards[sort === "cost" ? "biomassCost" : sort === "type" ? "cardType" : "name"]);
+  }
 };
 
 export async function searchCards(
   f: CardFilters,
-  opts: { sort?: string; page?: number } = {},
+  opts: { sort?: string; dir?: "asc" | "desc"; page?: number } = {},
 ): Promise<{ items: CardListItem[]; total: number; page: number; pages: number }> {
   const page = Math.max(1, opts.page ?? 1);
+  const sort = opts.sort ?? "name";
   const where = buildCardWhere(f);
 
   const [rows, [{ total }]] = await Promise.all([
@@ -136,7 +154,7 @@ export async function searchCards(
       .select()
       .from(cards)
       .where(where)
-      .orderBy(sortBy[opts.sort ?? "name"] ?? sortBy.name)
+      .orderBy(orderFor(sort, opts.dir ?? "asc"))
       .limit(PAGE_SIZE)
       .offset((page - 1) * PAGE_SIZE),
     db.select({ total: count(cards.id) }).from(cards).where(where),
@@ -171,6 +189,7 @@ export async function searchCards(
         kind: features.kind,
         group: features.group,
         value: cardFeatures.value,
+        behaviorText: features.behaviorText,
       })
       .from(cardFeatures)
       .innerJoin(features, eq(cardFeatures.featureId, features.id))
@@ -181,7 +200,7 @@ export async function searchCards(
   const featuresByCard = new Map<string, CardListItem["features"]>();
   for (const f of featureRows) {
     const list = featuresByCard.get(f.cardId) ?? [];
-    list.push({ slug: f.slug, name: f.name, kind: f.kind, group: f.group, value: f.value });
+    list.push({ slug: f.slug, name: f.name, kind: f.kind, group: f.group, value: f.value, behaviorText: f.behaviorText });
     featuresByCard.set(f.cardId, list);
   }
 
@@ -199,6 +218,8 @@ export async function searchCards(
         status: c.status,
         artUrl: c.artUrl,
         artist: c.artist,
+        artCrop: c.artCrop,
+        artSize: c.artSize,
         color: c.cardColor,
       },
       dinosaur: d
@@ -251,6 +272,7 @@ export async function getCardBySlug(slug: string): Promise<CardListItem | null> 
         kind: features.kind,
         group: features.group,
         value: cardFeatures.value,
+        behaviorText: features.behaviorText,
       })
       .from(cardFeatures)
       .innerJoin(features, eq(cardFeatures.featureId, features.id))
@@ -270,6 +292,8 @@ export async function getCardBySlug(slug: string): Promise<CardListItem | null> 
       status: card.status,
       artUrl: card.artUrl,
       artist: card.artist,
+      artCrop: card.artCrop,
+      artSize: card.artSize,
       color: card.cardColor,
     },
     dinosaur: d
@@ -288,6 +312,7 @@ export async function getCardBySlug(slug: string): Promise<CardListItem | null> 
       kind: f.kind,
       group: f.group,
       value: f.value,
+      behaviorText: f.behaviorText,
     })),
   };
 }
@@ -305,6 +330,7 @@ export type CardEditDTO = {
     artUrl: string | null;
     artist: string | null;
     artCrop: { x: number; y: number; w: number; h: number } | null;
+    artSize: { w: number; h: number } | null;
     color: string | null;
   };
   dinosaur: {
@@ -387,6 +413,7 @@ export async function getCardForEdit(slug: string): Promise<CardEditDTO | null> 
       artUrl: card.artUrl,
       artist: card.artist,
       artCrop: card.artCrop,
+      artSize: card.artSize,
       color: card.cardColor,
     },
     dinosaur:
@@ -483,7 +510,10 @@ export type DeckCatalogCard = {
   flavorText: string | null;
   artUrl: string | null;
   artCrop: { x: number; y: number; w: number; h: number } | null;
+  artSize: { w: number; h: number } | null;
   color: string | null;
+  createdAt: string;
+  updatedAt: string;
   features: CardListItem["features"];
   dinosaur: CardListItem["dinosaur"];
 };
@@ -530,6 +560,7 @@ export async function getDeckCatalog(): Promise<DeckCatalogCard[]> {
         kind: features.kind,
         group: features.group,
         value: cardFeatures.value,
+        behaviorText: features.behaviorText,
       })
       .from(cardFeatures)
       .innerJoin(features, eq(cardFeatures.featureId, features.id))
@@ -540,7 +571,7 @@ export async function getDeckCatalog(): Promise<DeckCatalogCard[]> {
   const featuresByCard = new Map<string, CardListItem["features"]>();
   for (const f of featureRows) {
     const list = featuresByCard.get(f.cardId) ?? [];
-    list.push({ slug: f.slug, name: f.name, kind: f.kind, group: f.group, value: f.value });
+    list.push({ slug: f.slug, name: f.name, kind: f.kind, group: f.group, value: f.value, behaviorText: f.behaviorText });
     featuresByCard.set(f.cardId, list);
   }
 
@@ -549,10 +580,13 @@ export async function getDeckCatalog(): Promise<DeckCatalogCard[]> {
     name: c.name,
     biomassCost: c.biomassCost,
     cardType: c.cardType,
+    createdAt: c.createdAt.toISOString(),
+    updatedAt: c.updatedAt.toISOString(),
     rulesText: c.rulesText,
     flavorText: c.flavorText,
     artUrl: c.artUrl,
     artCrop: c.artCrop,
+    artSize: c.artSize,
     color: c.cardColor,
     features: featuresByCard.get(c.id) ?? [],
     dinosaur: dinoByCard.get(c.id),
