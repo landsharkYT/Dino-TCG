@@ -10,6 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { CardPattern } from "@/lib/card-patterns";
 
 export const cardTypeEnum = pgEnum("card_type", [
   "dinosaur",
@@ -112,6 +113,7 @@ export const cards = pgTable(
     artCrop: jsonb("art_crop").$type<{ x: number; y: number; w: number; h: number } | null>().default(null),
     artSize: jsonb("art_size").$type<{ w: number; h: number } | null>().default(null),
     cardColor: text("card_color"),
+    cardPattern: text("card_pattern").$type<CardPattern>().notNull().default("none"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

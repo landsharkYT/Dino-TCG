@@ -669,7 +669,7 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
                       atLimit ? "border-line opacity-50" : "border-line hover:border-line-strong"
                     }`}
                   >
-                    <CardFaceSvg card={c as CardFace} className="block w-full" featureTips />
+                    <CardFaceSvg card={c as CardFace} className="block w-full" />
                     {qty > 0 && (
                       <span className="absolute right-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold text-white">
                         ×{qty}

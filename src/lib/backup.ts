@@ -13,7 +13,7 @@ import {
   speciesFamilies,
   type Card,
 } from "@/db/schema";
-import { artCropSchema, cardStatusSchema, cardTypeSchema, featureKindSchema } from "@/lib/schemas";
+import { artCropSchema, cardPatternSchema, cardStatusSchema, cardTypeSchema, featureKindSchema } from "@/lib/schemas";
 
 const isoDate = z.string().datetime();
 const slugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "slug must be lowercase kebab-case");
@@ -38,6 +38,7 @@ export const backupCardSchema = z.object({
   artist: z.string().nullable(),
   artCrop: artCropSchema.nullable(),
   cardColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable(),
+  cardPattern: cardPatternSchema.default("none"),
   createdAt: isoDate,
   updatedAt: isoDate,
   dinosaur: z
@@ -51,6 +52,9 @@ export const backupCardSchema = z.object({
     .nullable(),
   features: z.array(z.object({ slug: slugSchema, value: z.number().int().positive().nullable() })),
   versions: z.array(backupVersionSchema),
+}).refine((card) => card.cardType === "dinosaur" || card.cardPattern === "none", {
+  path: ["cardPattern"],
+  message: "Only dinosaur cards can have a pattern",
 });
 
 export const backupSchema = z
@@ -273,6 +277,7 @@ export async function buildBackup(options: { fullVersionHistory?: boolean } = {}
         artist: c.artist,
         artCrop: c.artCrop,
         cardColor: c.cardColor,
+        cardPattern: c.cardPattern,
         createdAt: c.createdAt.toISOString(),
         updatedAt: c.updatedAt.toISOString(),
         dinosaur: c.dinosaur,
@@ -320,6 +325,7 @@ export async function computeDiff(payload: BackupPayload) {
         ["art", live.artUrl, c.artUrl],
         ["crop", live.artCrop, c.artCrop],
         ["color", live.cardColor, c.cardColor],
+        ["pattern", live.cardPattern, c.cardPattern],
       ];
       const featKey = (f: BackupCard["features"]) =>
         f.map((x) => `${x.slug}${x.value ? ":" + x.value : ""}`).sort().join(" | ");
@@ -515,6 +521,7 @@ export async function applyBackup(payload: BackupPayload) {
             artist: bc.artist,
             artCrop: bc.artCrop,
             cardColor: bc.cardColor,
+            cardPattern: bc.cardPattern,
             createdAt: new Date(bc.createdAt),
             updatedAt: new Date(bc.updatedAt),
           })
@@ -538,6 +545,7 @@ export async function applyBackup(payload: BackupPayload) {
             artist: bc.artist,
             artCrop: bc.artCrop,
             cardColor: bc.cardColor,
+            cardPattern: bc.cardPattern,
             createdAt: new Date(bc.createdAt),
             updatedAt: new Date(bc.updatedAt),
           })

@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm";
 
 import { db } from "./client";
+import type { CardPattern } from "@/lib/card-patterns";
 import {
   cardFeatures,
   cards,
@@ -103,6 +104,7 @@ export type CardListItem = {
     artCrop: { x: number; y: number; w: number; h: number } | null;
     artSize: { w: number; h: number } | null;
     color: string | null;
+    cardPattern: CardPattern;
   };
   dinosaur?: {
     hp: number;
@@ -118,7 +120,6 @@ export type CardListItem = {
     kind: string;
     group: string | null;
     value: number | null;
-    behaviorText: string | null;
   }[];
 };
 
@@ -189,7 +190,6 @@ export async function searchCards(
         kind: features.kind,
         group: features.group,
         value: cardFeatures.value,
-        behaviorText: features.behaviorText,
       })
       .from(cardFeatures)
       .innerJoin(features, eq(cardFeatures.featureId, features.id))
@@ -200,7 +200,7 @@ export async function searchCards(
   const featuresByCard = new Map<string, CardListItem["features"]>();
   for (const f of featureRows) {
     const list = featuresByCard.get(f.cardId) ?? [];
-    list.push({ slug: f.slug, name: f.name, kind: f.kind, group: f.group, value: f.value, behaviorText: f.behaviorText });
+    list.push({ slug: f.slug, name: f.name, kind: f.kind, group: f.group, value: f.value });
     featuresByCard.set(f.cardId, list);
   }
 
@@ -221,6 +221,7 @@ export async function searchCards(
         artCrop: c.artCrop,
         artSize: c.artSize,
         color: c.cardColor,
+        cardPattern: c.cardPattern,
       },
       dinosaur: d
         ? {
@@ -272,7 +273,6 @@ export async function getCardBySlug(slug: string): Promise<CardListItem | null> 
         kind: features.kind,
         group: features.group,
         value: cardFeatures.value,
-        behaviorText: features.behaviorText,
       })
       .from(cardFeatures)
       .innerJoin(features, eq(cardFeatures.featureId, features.id))
@@ -295,6 +295,7 @@ export async function getCardBySlug(slug: string): Promise<CardListItem | null> 
       artCrop: card.artCrop,
       artSize: card.artSize,
       color: card.cardColor,
+      cardPattern: card.cardPattern,
     },
     dinosaur: d
       ? {
@@ -312,7 +313,6 @@ export async function getCardBySlug(slug: string): Promise<CardListItem | null> 
       kind: f.kind,
       group: f.group,
       value: f.value,
-      behaviorText: f.behaviorText,
     })),
   };
 }
@@ -332,6 +332,7 @@ export type CardEditDTO = {
     artCrop: { x: number; y: number; w: number; h: number } | null;
     artSize: { w: number; h: number } | null;
     color: string | null;
+    cardPattern: CardPattern;
   };
   dinosaur: {
     hp: number;
@@ -415,6 +416,7 @@ export async function getCardForEdit(slug: string): Promise<CardEditDTO | null> 
       artCrop: card.artCrop,
       artSize: card.artSize,
       color: card.cardColor,
+      cardPattern: card.cardPattern,
     },
     dinosaur:
       dino && speciesRow
@@ -512,6 +514,7 @@ export type DeckCatalogCard = {
   artCrop: { x: number; y: number; w: number; h: number } | null;
   artSize: { w: number; h: number } | null;
   color: string | null;
+  cardPattern: CardPattern;
   createdAt: string;
   updatedAt: string;
   features: CardListItem["features"];
@@ -560,7 +563,6 @@ export async function getDeckCatalog(): Promise<DeckCatalogCard[]> {
         kind: features.kind,
         group: features.group,
         value: cardFeatures.value,
-        behaviorText: features.behaviorText,
       })
       .from(cardFeatures)
       .innerJoin(features, eq(cardFeatures.featureId, features.id))
@@ -571,7 +573,7 @@ export async function getDeckCatalog(): Promise<DeckCatalogCard[]> {
   const featuresByCard = new Map<string, CardListItem["features"]>();
   for (const f of featureRows) {
     const list = featuresByCard.get(f.cardId) ?? [];
-    list.push({ slug: f.slug, name: f.name, kind: f.kind, group: f.group, value: f.value, behaviorText: f.behaviorText });
+    list.push({ slug: f.slug, name: f.name, kind: f.kind, group: f.group, value: f.value });
     featuresByCard.set(f.cardId, list);
   }
 
@@ -588,6 +590,7 @@ export async function getDeckCatalog(): Promise<DeckCatalogCard[]> {
     artCrop: c.artCrop,
     artSize: c.artSize,
     color: c.cardColor,
+    cardPattern: c.cardPattern,
     features: featuresByCard.get(c.id) ?? [],
     dinosaur: dinoByCard.get(c.id),
   }));

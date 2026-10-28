@@ -1,0 +1,9 @@
+{
+  "tool": "built-in image_gen",
+  "intent": "edit",
+  "reference": "flying-raster-v1.webp",
+  "asset": "flying-raster-v2.webp",
+  "status": "approval candidate",
+  "prompt": "Edit the supplied Flying card background. Preserve the portrait 5:7 format and the tactile matte paper fibers, pigment granulation and naturally worn paint edges. Change the visual subject so it unmistakably reads as OPEN SKY rather than weathered stone or feather wallpaper.\nPaint natural atmospheric blue sky with recognizable, softly billowing cumulus cloud banks. Use restrained cerulean blue, deep slate-blue in the upper title zone, pearl-grey and soft ivory cloud tops, and cool blue cloud shadows. Give the clouds convincing soft volume, unequal sizes, depth and gaps of clear blue between them. A diffuse opening of daylight should make the surface feel airy and elevated, with no depicted sun disk. Put some cloud character near the upper edges and in the lower half because a dinosaur illustration will later cover the upper-middle area. Keep the center and title zone comparatively subdued for overprinted text, while preserving cloud shapes at the outer edges and across the lower card body.\nReduce the two large feather impressions drastically; remove them if they compete with the cloud forms. The sky and clouds must carry the identity. Maintain genuine painted material texture across both blue and clouds, rather than clean airbrushed gradients. It is a flat painted background plate, not a finished card.\nNo lettering, numbers, card border, UI, animals, birds, dinosaurs, land, mountain silhouettes, horizon, water, waves, repeated ribbons, decorative swirls, stars, fantasy glow, neon colors, sunset orange or photographic gloss. Do not add an empty rectangle or cutout."
+}
+

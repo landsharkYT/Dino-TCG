@@ -32,7 +32,7 @@ export function CardList({ items }: { items: CardListItem[] }) {
             className="group block transition-opacity hover:opacity-90"
           >
             <div className="overflow-hidden rounded-md border border-line bg-panel transition group-hover:border-line-strong">
-              <CardFaceSvg card={{ ...card, features, dinosaur } as CardFace} className="block w-full" featureTips />
+              <CardFaceSvg card={{ ...card, features, dinosaur } as CardFace} className="block w-full" />
             </div>
             {dinosaur && (
               <p className="px-0.5 text-[10px] text-faint">

@@ -8,7 +8,6 @@
 # Process bookkeeping: every child runs in its own process group (setsid) and is
 # registered in .run/ so a fresh run always kills leftovers from a previous run,
 # and Ctrl+C (or any exit) tears down every group it owns. No orphans, no port fights.
-# Unregistered processes still holding the port are adopted and stopped too.
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -30,67 +29,35 @@ group_alive() { # $1 pgid
   ps -o pgid= -g "$1" 2>/dev/null | grep -q .
 }
 
-# port_owner_pgid $1 token — echo the pgid of a live process group that both
-# listens on $PORT and contains a process whose cmdline matches the token.
-# This is how an unregistered stray (e.g. started outside run.sh) gets adopted.
-port_owner_pgid() {
-  local token="$1" pid pgid
-  command -v ss >/dev/null 2>&1 || return 1
-  pid="$(ss -ltnp 2>/dev/null | grep ":$PORT" | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2)"
-  [[ -n "$pid" ]] || return 1
-  pgid="$(ps -o pgid= -p "$pid" | tr -d ' ')"
-  [[ -n "$pgid" ]] || return 1
-  ps -o cmd= -g "$pgid" | grep -q -- "$token" || return 1
-  echo "$pgid"
-}
-
 stop_one() { # $1 name
   local name="$1"
   local pgidfile="$RUN_DIR/$name.pgid" tokenfile="$RUN_DIR/$name.token"
-  local token="${TOKENS[$name]:-}"
   rm -f "$RUN_DIR/$name.pid"
-  local pgid=""
-  local adopted=""
-  [[ -f "$pgidfile" ]] && pgid="$(cat "$pgidfile")"
+  [[ -f "$pgidfile" ]] || return 0
+  local pgid; pgid="$(cat "$pgidfile")"
+  local token="${TOKENS[$name]:-}"
 
-  if ! group_alive "$pgid"; then
-    # No live registered group: adopt one that still owns the port.
-    if [[ -n "$token" ]]; then
-      local stray
-      if stray="$(port_owner_pgid "$token")"; then
-        pgid="$stray"
-        adopted=1
-        echo "→ adopting unregistered $name on port $PORT (group $pgid)"
-      fi
-    fi
-  fi
-
-  if ! group_alive "$pgid"; then
-    [[ -f "$pgidfile" ]] && echo "→ $name already stopped"
-    rm -f "$pgidfile" "$tokenfile"
-    return 0
-  fi
-
-  # An adopted group already proved it matches the token (via port_owner_pgid).
-  # Registered groups: the leader must still look like our command (guards against pid reuse).
-  if [[ -z "$adopted" && -n "$token" && -r "/proc/$pgid/cmdline" ]] && grep -q "$token" "/proc/$pgid/cmdline"; then
-    echo "→ stopping $name (group $pgid)"
-  elif [[ -z "$adopted" ]]; then
-    echo "→ skipping stale $name: group $pgid no longer matches “$token”"
-    rm -f "$pgidfile" "$tokenfile"
-    return 0
-  else
-    echo "→ stopping $name (group $pgid)"
-  fi
-  kill -TERM -- "-$pgid" 2>/dev/null || true
-  for _ in $(seq 1 25); do
-    group_alive "$pgid" || break
-    sleep 0.2
-  done
   if group_alive "$pgid"; then
-    echo "→ $name not exiting, sending SIGKILL"
-    kill -KILL -- "-$pgid" 2>/dev/null || true
-    sleep 0.3
+    # Sanity: the group leader must still look like our command (guards against pid reuse).
+    if [[ -n "$token" && -r "/proc/$pgid/cmdline" ]] && grep -q "$token" "/proc/$pgid/cmdline"; then
+      echo "→ stopping $name (group $pgid)"
+    else
+      echo "→ skipping stale $name: group $pgid no longer matches “$token”"
+      rm -f "$pgidfile" "$tokenfile"
+      return 0
+    fi
+    kill -TERM -- "-$pgid" 2>/dev/null || true
+    for _ in $(seq 1 25); do
+      group_alive "$pgid" || break
+      sleep 0.2
+    done
+    if group_alive "$pgid"; then
+      echo "→ $name not exiting, sending SIGKILL"
+      kill -KILL -- "-$pgid" 2>/dev/null || true
+      sleep 0.3
+    fi
+  else
+    echo "→ $name already stopped"
   fi
   rm -f "$pgidfile" "$tokenfile"
 }
@@ -122,13 +89,20 @@ if [[ "${1:-}" == "stop" ]]; then
   exit 0
 fi
 
+sync_schema() {
+  echo "→ synchronizing database schema…"
+  pnpm db:push
+}
+
 case "${1:-}" in
   prod)
+    sync_schema
     echo "→ building production bundle…"
     pnpm run build
     FRONTEND_CMD=(pnpm run start -p "$PORT")
     ;;
   "" | dev)
+    sync_schema
     FRONTEND_CMD=(pnpm run dev -p "$PORT")
     ;;
   *)

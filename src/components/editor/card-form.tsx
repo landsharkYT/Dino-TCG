@@ -13,6 +13,7 @@ import { ResizableTextarea } from "@/components/ui/resizable-textarea";
 import { changeCardStatus, createCard, saveCardVersion, updateCard } from "@/db/actions";
 import type { CardEditDTO } from "@/db/queries";
 import { CARD_TYPES } from "@/lib/schemas";
+import { CARD_PATTERNS } from "@/lib/card-patterns";
 
 type SelectedFeature = { featureId: string; name: string; kind: string; valueSupported: boolean; value: string };
 
@@ -60,6 +61,7 @@ export function CardForm({
     speciesName: initial?.dinosaur?.speciesName ?? "",
     speciesFamilyId: initial?.dinosaur?.familyId ?? families[0]?.id ?? "",
     cardColor: initial?.card.color ?? "",
+    cardPattern: initial?.card.cardPattern ?? "none",
   });
   const [featuresSel, setFeaturesSel] = useState<SelectedFeature[]>(
     initial?.features.map((f) => ({ ...f, value: f.value != null ? String(f.value) : "" })) ?? [],
@@ -101,6 +103,7 @@ export function CardForm({
       artCrop: art.crop,
       artSize: art.size,
       color: form.cardColor || undefined,
+      cardPattern: isDino ? form.cardPattern : "none",
       features: featuresSel.map((f) => ({ name: f.name, value: f.value ? Number(f.value) : null, kind: f.kind })),
       dinosaur: isDino
         ? {
@@ -137,6 +140,7 @@ export function CardForm({
     artUrl: art.url,
     artCrop: art.crop,
     cardColor: form.cardColor || null,
+    cardPattern: isDino ? form.cardPattern : "none",
     features: featuresSel.map((f) => ({ featureId: f.featureId, value: f.value ? Number(f.value) : null })),
     ...(isDino
       ? {
@@ -320,7 +324,7 @@ Mass (kg)
               </div>
             </div>
             <p className="mt-2 text-[11px] text-faint">
-              S = 1.5 × log₁₀(L × M). A creature's board presence from visual footprint (length) and bulk (mass);
+              S = 1.5 × log₁₀(L × M). A dinosaur&apos;s board presence from visual footprint (length) and bulk (mass);
               base-10 log compresses exponential mass differences, ×1.5 spreads it onto the 1–10 scale.
             </p>
           </div>
@@ -430,6 +434,25 @@ Mass (kg)
             )}
           </div>
         </div>
+
+        {isDino && (
+          <div>
+            <p className="mb-1 text-xs font-medium text-mute">Card Patterns</p>
+            <Dropdown
+              value={form.cardPattern}
+              onChange={(value) => {
+                const pattern = CARD_PATTERNS.find((item) => item === value);
+                if (pattern) set("cardPattern", pattern);
+              }}
+              options={CARD_PATTERNS.map((pattern) => ({
+                value: pattern,
+                label: pattern[0].toUpperCase() + pattern.slice(1),
+              }))}
+              triggerClassName={inputCls}
+            />
+            {frame === "full" && <p className="mt-1 text-xs text-faint">Patterns are hidden in Full art.</p>}
+          </div>
+        )}
 
         <div className="flex items-center gap-3 border-t border-line pt-4">
           <button

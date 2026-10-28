@@ -110,6 +110,7 @@ export async function createCard(input: unknown): Promise<ActionResult & { slug?
         artCrop: data.artCrop ?? null,
         artSize: data.artSize ?? null,
         cardColor: data.cardColor ?? null,
+        cardPattern: data.cardPattern,
       })
       .returning({ id: cards.id });
     if (data.cardType === "dinosaur" && dinoSpeciesId) {
@@ -169,6 +170,7 @@ export async function updateCard(slug: string, input: unknown): Promise<ActionRe
         artCrop: data.artCrop ?? null,
         artSize: data.artSize ?? null,
         cardColor: data.cardColor ?? null,
+        cardPattern: data.cardPattern,
       })
       .where(eq(cards.id, cardId));
 
@@ -401,6 +403,7 @@ export async function duplicateCard(slug: string): Promise<ActionResult & { slug
         artCrop: src.artCrop,
         artSize: src.artSize,
         cardColor: src.cardColor,
+        cardPattern: src.cardPattern,
       })
       .returning({ id: cards.id });
 

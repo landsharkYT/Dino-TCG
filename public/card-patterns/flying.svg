@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 1050">
+  <defs>
+    <linearGradient id="wash" x1="0" y1="0" x2=".3" y2="1">
+      <stop offset="0" stop-color="#1e3440" stop-opacity=".32"/>
+      <stop offset=".45" stop-color="#47677b" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#8daebb" stop-opacity=".42"/>
+    </linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="28"/></filter>
+  </defs>
+  <rect width="750" height="1050" fill="url(#wash)"/>
+  <g filter="url(#soft)" opacity=".18">
+    <ellipse cx="336" cy="104" rx="317" ry="75" fill="#c6dce0"/><ellipse cx="590" cy="649" rx="272" ry="133" fill="#a9c6d0"/>
+  </g>
+  <g><path d="M-20 134 C88 85 194 88 291 115 C387 63 485 87 556 123 C624 90 701 87 770 110 L770 158 L-20 158Z" fill="#c4d9dd" opacity=".1"/>
+    <path d="M-20 240 C115 161 206 199 327 231 C446 263 574 164 770 202 L770 313 C568 271 470 344 323 298 C163 250 93 324-20 315Z" fill="#b4cbd2" opacity=".17"/>
+    <path d="M-20 625 C110 576 179 606 253 640 C346 682 429 611 527 608 C618 604 684 648 770 621 L770 711 C662 733 591 663 501 692 C391 728 306 714 227 680 C133 642 58 687-20 699Z" fill="#d3e2e0" opacity=".19"/>
+    <path d="M-30 913 C78 859 164 873 237 910 C303 872 394 871 464 909 C561 865 676 876 780 925 L780 1050 L-30 1050Z" fill="#b7d1d6" opacity=".26" filter="url(#soft)"/>
+    <path d="M-40 739 C178 637 382 743 780 658" fill="none" stroke="#e8f2ec" stroke-width="5" stroke-linecap="round" opacity=".13"/>
+    <path d="M590 842 C607 770 649 722 714 710 C707 779 661 825 590 842Z" fill="#d5e7e8" opacity=".22"/>
+    <path d="M590 842 Q650 772 714 710 M625 809 L609 765 M653 776 L645 741 M660 775 L696 793" fill="none" stroke="#e7f3ef" stroke-width="4" opacity=".28"/>
+    <path d="M78 837 C93 785 132 750 182 740 C171 794 132 826 78 837Z M78 837 Q130 782 182 740" fill="none" stroke="#d8eaea" stroke-width="4" opacity=".19"/>
+  </g>
+</svg>

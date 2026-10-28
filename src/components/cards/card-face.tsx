@@ -1,15 +1,9 @@
-"use client";
-
-import { useCallback, useEffect, useRef, useState } from "react";
-import { FeatureTip } from "./feature-tip";
+import { CARD_PATTERN_ART, type CardPattern } from "@/lib/card-patterns";
 
 export type FaceFeature = {
-  slug?: string;
   name: string;
   value?: number | null;
   kind?: string;
-  group?: string | null;
-  behaviorText?: string | null;
 };
 
 export type FaceDinosaur = {
@@ -33,6 +27,7 @@ export type CardFace = {
   features?: FaceFeature[];
   dinosaur?: FaceDinosaur | null;
   color?: string | null;
+  cardPattern?: CardPattern | null;
 };
 
 function hexToHsl(hex: string): { h: number; s: number; l: number } {
@@ -187,12 +182,6 @@ export function FaceLayer({
   holoSheen = null,
   holoOffset = null,
   backOffset = null,
-  featureTips = false,
-  tipIdPrefix = "face-tip",
-  onFeatureActivate,
-  onFeaturePin,
-  onFeatureDeactivate,
-  activeFeatureSlug = null,
 }: {
   card: CardFace;
   className?: string;
@@ -203,12 +192,6 @@ export function FaceLayer({
   holoSheen?: HoloSheen | null;
   holoOffset?: { x: number; y: number } | null;
   backOffset?: { x: number; y: number } | null;
-  featureTips?: boolean;
-  tipIdPrefix?: string;
-  onFeatureActivate?: (feature: FaceFeature, el: SVGElement) => void;
-  onFeaturePin?: (feature: FaceFeature, el: SVGElement) => void;
-  onFeatureDeactivate?: () => void;
-  activeFeatureSlug?: string | null;
 }) {
   const frame = card.color ? frameFromHex(card.color) : FRAME[card.cardType] ?? FRAME.instant;
   const W = 750;
@@ -217,11 +200,22 @@ export function FaceLayer({
   const innerW = W - pad * 2;
 
   const hasDino = card.cardType === "dinosaur" && card.dinosaur;
+  const stats = card.dinosaur
+    ? [
+        { label: "HP", value: card.dinosaur.hp, icon: "/hp.svg" },
+        { label: "ATK", value: card.dinosaur.atk, icon: "/attack.svg" },
+        { label: "DEF", value: card.dinosaur.def, icon: "/defense.svg" },
+        { label: "Size", value: card.dinosaur.size, icon: "/size.svg" },
+      ]
+    : [];
   const speciesLine = card.dinosaur?.speciesName
     ? `${card.dinosaur.speciesName}${card.dinosaur.familyName ? ` · ${card.dinosaur.familyName}` : ""}`
     : "";
 
   const fullArt = variant === "full" && !!card.artUrl;
+  const patternArt = card.cardType === "dinosaur" && variant === "standard" && card.cardPattern && card.cardPattern !== "none"
+    ? CARD_PATTERN_ART[card.cardPattern]
+    : null;
   const bodyTop = 172;
   const artH = hasDino ? 380 : 420;
   const textGap = 58;
@@ -278,33 +272,33 @@ const artSrc = artSource(card.artSize, card.artCrop, artRect.w / artRect.h);
   const textFontSize = 26;
   const perLine = textFontSize + 8;
   const textX = pad + 14;
+  const statXs = [textX, pad + 150, pad + 300, W - pad - 96];
   const bodyX = pad + 24;
   const textMaxWidth = innerW - 48;
 
   const traits = (card.features ?? []).filter((f) => f.kind === "trait" || f.kind === "both");
   const keywords = (card.features ?? []).filter((f) => f.kind !== "trait" && f.kind !== "both");
   const maxChars = Math.max(1, Math.floor(textMaxWidth / (textFontSize * 0.52)));
-  /** Group feature tokens into lines by character budget; every token keeps its feature. */
-  const wrapParts = (feats: FaceFeature[]) => {
-    const lines: FaceFeature[][] = [];
-    let line: FaceFeature[] = [];
-    let budget = 0;
-    for (const f of feats) {
-      const token = `${f.name}${f.value != null ? ` ${f.value}` : ""}`;
-      const sep = line.length > 0 ? 2 : 0;
-      if (line.length > 0 && budget + sep + token.length > maxChars) {
+  const wrapRows = (rows: string[]) => {
+    const parts = rows.join(", ").split(", ");
+    const lines: string[] = [];
+    let line = "";
+    for (const part of parts) {
+      const candidate = line ? `${line}, ${part}` : part;
+      if (candidate.length > maxChars && line) {
         lines.push(line);
-        line = [];
-        budget = 0;
+        line = part;
+      } else {
+        line = candidate;
       }
-      line.push(f);
-      budget += (line.length > 1 ? sep : 0) + token.length;
     }
-    if (line.length > 0) lines.push(line);
+    if (line) lines.push(line);
     return lines;
   };
-  const traitLines = wrapParts(traits);
-  const keywordLines = wrapParts(keywords);
+  const traitRows = traits.map((f) => `${f.name}${f.value != null ? ` ${f.value}` : ""}`);
+  const keywordRows = keywords.map((f) => `${f.name}${f.value != null ? ` ${f.value}` : ""}`);
+  const traitLines = wrapRows(traitRows);
+  const keywordLines = wrapRows(keywordRows);
   const featureCount = traitLines.length + keywordLines.length;
   const typeY = bodyTop + artH + textGap;
   const rulesY = typeY + perLine + featureCount * perLine + (featureCount > 0 ? 58 : 0);
@@ -392,10 +386,6 @@ const artSrc = artSource(card.artSize, card.artCrop, artRect.w / artRect.h);
     </g>
   );
 
-  const midFrame = (
-    <rect x="6" y="6" width={W - 12} height={H - 12} rx="28" fill={`url(#${gradId})`} stroke={frame.border} strokeWidth="6" mask={`url(#${maskId})`} />
-  );
-
   const rulesTextTop = bodyTop + artH + textGap;
   const rulesBlockBottom = flavorY + (flavorLines.length > 0 ? (flavorLines.length - 1) * 30 + 34 : 26);
   const hasTextBlock = featureCount > 0 || ellipsized.length > 0;
@@ -442,7 +432,7 @@ const artSrc = artSource(card.artSize, card.artCrop, artRect.w / artRect.h);
           height={textBox.h}
           rx="18"
           fill="#0c0f0d"
-          opacity="0.32"
+          opacity={patternArt ? 0.78 : 0.32}
           stroke={frame.border}
           strokeWidth="2"
           strokeOpacity="0.5"
@@ -457,27 +447,18 @@ const artSrc = artSource(card.artSize, card.artCrop, artRect.w / artRect.h);
         {card.name.slice(0, 22)}
       </text>
       <g>
-        <circle cx={gemCx} cy={gemCy} r="40" fill="#0c0f0d" stroke={frame.border} strokeWidth="3" />
-        <circle cx={gemCx} cy={gemCy} r="31" fill={frame.border} opacity="0.9" />
-        <circle cx={gemCx} cy={gemCy} r="31" fill="none" stroke="#f4f1e8" strokeWidth="1.2" opacity="0.3" />
+        <circle cx={gemCx} cy={gemCy} r="40" fill="#0c0f0d" stroke={frame.border} strokeWidth="1.8" strokeOpacity="0.75" />
+        <circle cx={gemCx} cy={gemCy} r="34" fill={frame.border} fillOpacity="0.7" stroke="#e9f5e9" strokeWidth="1" strokeOpacity="0.2" />
         <path
-          d={`M ${gemCx - 19} ${gemCy + 7} L ${gemCx + 19} ${gemCy + 7} M ${gemCx - 13} ${gemCy - 9} L ${gemCx + 13} ${gemCy - 9}`}
-          stroke="#f4f1e8"
-          strokeWidth="2.4"
-          opacity="0.25"
-          strokeLinecap="round"
-        />
-        <path
-          d={`M ${gemCx - 9} ${gemCy - 26} A 27 27 0 0 1 ${gemCx + 11} ${gemCy - 21}`}
-          stroke="#f4f1e8"
-          strokeWidth="3.4"
-          opacity="0.5"
+          d={`M ${gemCx - 22} ${gemCy - 13} A 27 27 0 0 1 ${gemCx + 8} ${gemCy - 26}`}
           fill="none"
+          stroke="#f4fff5"
+          strokeWidth="2.6"
+          strokeOpacity="0.38"
           strokeLinecap="round"
         />
-        <circle cx={gemCx - 13} cy={gemCy - 15} r="2.2" fill="#f4f1e8" opacity="0.75" />
       </g>
-      <text x={gemCx} y={gemCy + 13} textAnchor="middle" fontSize="34" fontWeight="800" fill="#f4f1e8">
+      <text x={gemCx} y={gemCy + 13} textAnchor="middle" fontSize={card.biomassCost >= 10 ? 30 : 34} fontWeight="800" fill="#fff" stroke="#0b271c" strokeWidth="2.4" paintOrder="stroke" strokeLinejoin="round">
         {card.biomassCost}
       </text>
       {speciesLine && (
@@ -487,87 +468,22 @@ const artSrc = artSource(card.artSize, card.artCrop, artRect.w / artRect.h);
       )}
       {hasDino && card.dinosaur && (
         <>
+          {patternArt && <rect x={pad - 8} y={H - 116} width={innerW + 16} height="102" rx="13" fill={frame.bg} opacity="0.8" />}
           <line x1={pad} y1={H - 118} x2={W - pad} y2={H - 118} stroke={frame.border} strokeWidth="2" />
-          <text x={textX} y={H - 72} fontSize="34" fontWeight="700" fill={frame.title}>
-            {card.dinosaur.hp}
-            <tspan fontSize="20" fontWeight="400" fill={frame.text}>
-              {"  HP"}
-            </tspan>
-          </text>
-          <text x={pad + 150} y={H - 72} fontSize="34" fontWeight="700" fill={frame.title}>
-            {card.dinosaur.atk}
-            <tspan fontSize="20" fontWeight="400" fill={frame.text}>
-              {"  ATK"}
-            </tspan>
-          </text>
-          <text x={pad + 300} y={H - 72} fontSize="34" fontWeight="700" fill={frame.title}>
-            {card.dinosaur.def}
-            <tspan fontSize="20" fontWeight="400" fill={frame.text}>
-              {"  DEF"}
-            </tspan>
-          </text>
-          <text x={W - pad - 4} y={H - 72} textAnchor="end" fontSize="34" fontWeight="700" fill={frame.title}>
-            {card.dinosaur.size}
-            <tspan fontSize="20" fontWeight="400" fill={frame.text}>
-              {"  Size"}
-            </tspan>
-          </text>
+          {stats.map(({ label, value, icon }, index) => (
+            <g key={label} transform={`translate(${statXs[index]} 0)`}>
+              <image href={icon} x="0" y={H - 105} width="40" height="40" />
+              <text x="50" y={H - 73} fontSize="34" fontWeight="700" fill={frame.title}>
+                {value}
+              </text>
+              <text x="40" y={H - 39} textAnchor="middle" fontSize="19" fontWeight="500" fill={frame.text}>
+                {label}
+              </text>
+            </g>
+          ))}
         </>
       )}
     </>
-  );
-
-  const featureText = (lines: FaceFeature[][], firstLineY: number) => (
-    <text x={bodyX} y={firstLineY} fontSize={textFontSize} fontWeight="400" fill={frame.text}>
-      {lines.map((line, i) =>
-        line.map((f, j) => {
-          const token = `${f.name}${f.value != null ? ` ${f.value}` : ""}`;
-          const tspan = (key: string) =>
-            featureTips ? (
-              <tspan
-                key={key}
-                x={j === 0 ? bodyX : undefined}
-                dy={j === 0 && i > 0 ? perLine : undefined}
-                data-face-feature={f.slug}
-                className={activeFeatureSlug === f.slug ? "face-feature face-feature-active" : "face-feature"}
-                tabIndex={0}
-                role="text"
-                aria-describedby={`${tipIdPrefix}-${uid}-${f.slug}`}
-                onPointerEnter={(e) => onFeatureActivate?.(f, e.currentTarget)}
-                onPointerDown={(e) => {
-                  if (e.pointerType === "touch") onFeaturePin?.(f, e.currentTarget);
-                }}
-                onPointerLeave={() => onFeatureDeactivate?.()}
-                onFocus={(e) => onFeatureActivate?.(f, e.currentTarget)}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") {
-                    onFeatureDeactivate?.();
-                    (e.currentTarget as SVGElement).blur?.();
-                  }
-                }}
-              >
-                {token}
-              </tspan>
-            ) : (
-              <tspan
-                key={key}
-                x={j === 0 ? bodyX : undefined}
-                dy={j === 0 && i > 0 ? perLine : undefined}
-              >
-                {token}
-              </tspan>
-            );
-          return [
-            tspan(`${i}-${j}`),
-            j < line.length - 1 ? (
-              <tspan key={`${i}-${j}-sep`} className="face-feature-sep">
-                {", "}
-              </tspan>
-            ) : null,
-          ];
-        }),
-      )}
-    </text>
   );
 
   const front = (
@@ -578,8 +494,30 @@ const artSrc = artSource(card.artSize, card.artCrop, artRect.w / artRect.h);
       </text>
       {featureCount > 0 && (
         <>
-          {traitLines.length > 0 && featureText(traitLines, typeY + perLine)}
-          {keywordLines.length > 0 && featureText(keywordLines, typeY + perLine + traitLines.length * perLine)}
+          {traitLines.length > 0 && (
+            <text x={bodyX} y={typeY + perLine} fontSize={textFontSize} fontWeight="400" fill={frame.text}>
+              {traitLines.map((line, i) => (
+                <tspan key={i} x={bodyX} dy={i === 0 ? 0 : perLine}>
+                  {line}
+                </tspan>
+              ))}
+            </text>
+          )}
+          {keywordLines.length > 0 && (
+            <text
+              x={bodyX}
+              y={typeY + perLine + traitLines.length * perLine}
+              fontSize={textFontSize}
+              fontWeight="400"
+              fill={frame.text}
+            >
+              {keywordLines.map((line, i) => (
+                <tspan key={i} x={bodyX} dy={i === 0 ? 0 : perLine}>
+                  {line}
+                </tspan>
+              ))}
+            </text>
+          )}
           <line x1={bodyX} y1={rulesY - 34} x2={W - bodyX} y2={rulesY - 34} stroke={frame.border} strokeWidth="2" opacity="0.55" />
         </>
       )}
@@ -610,6 +548,7 @@ const artSrc = artSource(card.artSize, card.artCrop, artRect.w / artRect.h);
       width="100%"
       style={{ aspectRatio: `${W} / ${H}` }}
       className={className}
+      fontFamily="Arial, Helvetica, sans-serif"
       role={decorative ? "presentation" : "img"}
       aria-label={decorative ? undefined : card.name}
     >
@@ -647,6 +586,18 @@ const artSrc = artSource(card.artSize, card.artCrop, artRect.w / artRect.h);
       </defs>
           {holoPlane}
           {!fullArt && frameBase}
+          {patternArt && (
+            <image
+              href={patternArt.src}
+              opacity={patternArt.opacity}
+              x="0"
+              y="0"
+              width={W}
+              height={H}
+              preserveAspectRatio="none"
+              mask={`url(#${maskId})`}
+            />
+          )}
           {reverseEtch}
           {back}
           {mid}
@@ -667,81 +618,7 @@ const artSrc = artSource(card.artSize, card.artCrop, artRect.w / artRect.h);
   );
 }
 
-export function CardFaceSvg({
-  card,
-  className,
-  featureTips = false,
-}: {
-  card: CardFace;
-  className?: string;
-  featureTips?: boolean;
-}) {
+export function CardFaceSvg({ card, className }: { card: CardFace; className?: string }) {
   const uid = `c${card.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-  const tipIdPrefix = "face-tip";
-  const [tip, setTip] = useState<{ feature: FaceFeature; rect: DOMRect } | null>(null);
-  const [pinned, setPinned] = useState(false);
-  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const show = useCallback((feature: FaceFeature, el: SVGElement) => {
-    if (hideTimer.current) {
-      clearTimeout(hideTimer.current);
-      hideTimer.current = null;
-    }
-    setTip({ feature, rect: el.getBoundingClientRect() });
-  }, []);
-
-  const hide = useCallback(() => {
-    if (hideTimer.current) {
-      clearTimeout(hideTimer.current);
-      hideTimer.current = null;
-    }
-    setPinned(false);
-    setTip(null);
-  }, []);
-
-  const scheduleHide = useCallback(() => {
-    if (hideTimer.current) clearTimeout(hideTimer.current);
-    hideTimer.current = setTimeout(setTip, 160, null);
-  }, []);
-
-  const pin = useCallback(
-    (feature: FaceFeature, el: SVGElement) => {
-      setPinned(true);
-      show(feature, el);
-    },
-    [show],
-  );
-
-  useEffect(() => {
-    if (!featureTips) return;
-    const onDown = (e: PointerEvent) => {
-      if (pinned && !(e.target as Element)?.closest?.("[data-face-feature]")) hide();
-    };
-    window.addEventListener("pointerdown", onDown);
-    return () => window.removeEventListener("pointerdown", onDown);
-  }, [featureTips, pinned, hide]);
-
-  return (
-    <>
-      <FaceLayer
-        card={card}
-        className={className}
-        uid={uid}
-        featureTips={featureTips}
-        activeFeatureSlug={tip?.feature.slug ?? null}
-        onFeatureActivate={show}
-        onFeaturePin={pin}
-        onFeatureDeactivate={scheduleHide}
-      />
-      {featureTips && tip && (
-        <FeatureTip
-          anchor={tip.rect}
-          feature={tip.feature}
-          id={`${tipIdPrefix}-${uid}-${tip.feature.slug}`}
-          pinned={pinned}
-          onDismiss={hide}
-        />
-      )}
-    </>
-  );
+  return <FaceLayer card={card} className={className} uid={uid} />;
 }

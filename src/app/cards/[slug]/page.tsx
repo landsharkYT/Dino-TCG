@@ -24,7 +24,7 @@ export default async function CardPage({ params }: PageProps<"/cards/[slug]">) {
     <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:items-start">
       <div className="lg:sticky lg:top-4">
         <div className="rounded-lg border border-line bg-panel p-3">
-          <CardFaceSvg card={{ ...card, features, dinosaur } as CardFace} className="block w-full" featureTips />
+          <CardFaceSvg card={{ ...card, features, dinosaur } as CardFace} className="block w-full" />
         </div>
       </div>
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CARD_PATTERNS } from "@/lib/card-patterns";
 
 export const CARD_TYPES = ["dinosaur", "instant", "adaptation", "phenomenon"] as const;
 export const CARD_STATUSES = ["draft", "playtest", "final"] as const;
@@ -9,6 +10,7 @@ export const cardTypeSchema = z.enum(CARD_TYPES);
 export const cardStatusSchema = z.enum(CARD_STATUSES);
 export const featureKindSchema = z.enum(FEATURE_KINDS);
 export const featureGroupSchema = z.enum(FEATURE_GROUPS).nullable();
+export const cardPatternSchema = z.enum(CARD_PATTERNS);
 
 const slugSchema = z
   .string()
@@ -63,6 +65,7 @@ const baseCardSchema = z.object({
   artCrop: artCropSchema.nullable().optional(),
   artSize: artSizeSchema.nullable().optional(),
   cardColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+  cardPattern: cardPatternSchema.default("none"),
   features: z.array(featureLinkSchema).default([]),
 }).strict();
 
@@ -78,14 +81,17 @@ export const dinosaurCardSchema = baseCardSchema.extend({
 
 export const instantCardSchema = baseCardSchema.extend({
   cardType: z.literal("instant"),
+  cardPattern: z.literal("none").default("none"),
 });
 
 export const adaptationCardSchema = baseCardSchema.extend({
   cardType: z.literal("adaptation"),
+  cardPattern: z.literal("none").default("none"),
 });
 
 export const phenomenonCardSchema = baseCardSchema.extend({
   cardType: z.literal("phenomenon"),
+  cardPattern: z.literal("none").default("none"),
 });
 
 export const cardSchema = z.discriminatedUnion("cardType", [
