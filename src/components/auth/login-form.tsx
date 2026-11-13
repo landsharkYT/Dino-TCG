@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { login } from "@/db/actions";
@@ -12,6 +12,8 @@ export function LoginForm() {
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const passwordId = useId();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -37,16 +39,31 @@ export function LoginForm() {
           Username
           <input className={inputCls} value={username} onChange={(e) => setUsername(e.target.value)} autoFocus />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-mute">
-          Password
-          <input
-            className={inputCls}
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && submit()}
-          />
-        </label>
+        <div className="flex flex-col gap-1 text-xs font-medium text-mute">
+          <label htmlFor={passwordId}>Password</label>
+          <div className="relative">
+            <input
+              id={passwordId}
+              className={`${inputCls} pr-16`}
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && submit()}
+            />
+            <button
+              type="button"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-controls={passwordId}
+              onClick={() => setShowPassword((visible) => !visible)}
+              className="absolute inset-y-1 right-1 rounded px-2 text-xs font-medium text-mute hover:bg-panel-hi hover:text-ink"
+            >
+              {showPassword ? "Hide" : "Show"}
+            </button>
+          </div>
+        </div>
         <button
           onClick={submit}
           disabled={busy || !username || !password}
