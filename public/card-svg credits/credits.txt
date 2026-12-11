@@ -1,0 +1,3 @@
+shield, health, : name: sbed https://opengameart.org/content/95-game-icons https://creativecommons.org/licenses/by/3.0/
+attack: name: lorc https://lorcblog.blogspot.com/ https://creativecommons.org/licenses/by/3.0/
+size: name delapouite https://delapouite.com/ https://creativecommons.org/licenses/by/3.0/

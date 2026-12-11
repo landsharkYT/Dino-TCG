@@ -1,0 +1,44 @@
+[
+  {
+    "name": "amphibious",
+    "asset": "public/card-patterns/amphibious.webp",
+    "status": "approved-implemented-locally",
+    "tool": "built-in image_gen",
+    "description": "Above-water wetland shoreline, exposed wet mud/sand, shallow water and reeds.",
+    "source_sha256": "85c7f6cd1ed362376e017cd95acdfd7941a7a9ab4e783500e4e993c7b9bd54a0",
+    "sha256": "173f0007eefb2fa3a291f1f4739d19fe8e2cd02d2a49586f7ef807aa254f50fa",
+    "size": [
+      750,
+      1050
+    ],
+    "encoding": "WebP quality 90"
+  },
+  {
+    "name": "ectotherm",
+    "asset": "public/card-patterns/ectotherm.webp",
+    "status": "approved-implemented-locally",
+    "tool": "built-in image_gen",
+    "description": "Scorching desert, cracked dry clay, weathered sandstone and sparse dunes.",
+    "source_sha256": "9cdd8980f63ecfb5269a070f54b307e447ac1ce55d56f7e64c4c7438002fff2a",
+    "sha256": "12f8e70965f3b4781c0e1a2cdbd366e686deed0c793c87ed687e83ed98de2300",
+    "size": [
+      750,
+      1050
+    ],
+    "encoding": "WebP quality 90"
+  },
+  {
+    "name": "endotherm",
+    "asset": "public/card-patterns/endotherm.webp",
+    "status": "approved-implemented-locally",
+    "tool": "built-in image_gen",
+    "description": "Snowy tundra in a blizzard, deep snow accumulation, windblown snowfall and partly buried rocks.",
+    "source_sha256": "b8f30e8d223d0d046fcf8b1452931b3f8cb0f5aa9215b900589f21e7a5bcd016",
+    "sha256": "c0981958c4ac3c25be85796cf1af89e2e16c75902cde29081ce6b0760f79cd4d",
+    "size": [
+      750,
+      1050
+    ],
+    "encoding": "WebP quality 90"
+  }
+]

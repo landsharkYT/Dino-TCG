@@ -1,8 +1,10 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 
 import { db } from "@/db/client";
+import { canonicalSpeciesFamilyName } from "@/lib/species-families";
+import { normalizeBackupTribes } from "@/lib/card-tribes";
 import {
   cardFeatures,
   cards,
@@ -75,12 +77,12 @@ export const backupSchema = z
       }),
     ),
     speciesFamilies: z.array(
-      z.object({ name: z.string().min(1), createdAt: isoDate, updatedAt: isoDate }),
+      z.object({ name: z.string().min(1).transform(canonicalSpeciesFamilyName), createdAt: isoDate, updatedAt: isoDate }),
     ),
     species: z.array(
       z.object({
         name: z.string().min(1),
-        speciesFamily: z.string().min(1),
+        speciesFamily: z.string().min(1).transform(canonicalSpeciesFamilyName),
         createdAt: isoDate,
         updatedAt: isoDate,
       }),
@@ -131,15 +133,15 @@ type ContentState = {
   species: Map<string, { id: string; name: string; familyName: string; createdAt: Date; updatedAt: Date }>;
 };
 
-/** Everything needed to build a backup or diff one: all content, loaded once. */
-async function loadContentState(): Promise<ContentState> {
+/** Load all content once for backup creation or diffing. */
+async function loadContentState(database: Pick<typeof db, "select"> = db): Promise<ContentState> {
   const [cardRows, featureRows, familyRows] = await Promise.all([
-    db.select().from(cards).orderBy(asc(cards.name)),
-    db.select().from(features).orderBy(asc(features.name)),
-    db.select().from(speciesFamilies).orderBy(asc(speciesFamilies.name)),
+    database.select().from(cards).orderBy(asc(cards.name)),
+    database.select().from(features).orderBy(asc(features.name)),
+    database.select().from(speciesFamilies).orderBy(asc(speciesFamilies.name)),
   ]);
 
-  const speciesRows = await db
+  const speciesRows = await database
     .select({
       id: species.id,
       name: species.name,
@@ -155,7 +157,7 @@ async function loadContentState(): Promise<ContentState> {
     cardIds.length === 0
       ? [[], [], []]
       : await Promise.all([
-          db
+          database
             .select({
               cardId: dinosaurCards.cardId,
               hp: dinosaurCards.hp,
@@ -167,12 +169,12 @@ async function loadContentState(): Promise<ContentState> {
             .from(dinosaurCards)
             .innerJoin(species, eq(dinosaurCards.speciesId, species.id))
             .where(inArray(dinosaurCards.cardId, cardIds)),
-          db
+          database
             .select({ cardId: cardFeatures.cardId, slug: features.slug, value: cardFeatures.value })
             .from(cardFeatures)
             .innerJoin(features, eq(cardFeatures.featureId, features.id))
             .where(inArray(cardFeatures.cardId, cardIds)),
-          db
+          database
             .select({
               cardId: cardVersions.cardId,
               versionNumber: cardVersions.versionNumber,
@@ -226,7 +228,7 @@ async function loadContentState(): Promise<ContentState> {
   };
 }
 
-/** Assemble the full backup payload from the live database. */
+/** Build a backup payload from the live database. */
 export async function buildBackup(options: { fullVersionHistory?: boolean } = {}): Promise<BackupPayload> {
   const state = await loadContentState();
 
@@ -287,7 +289,7 @@ export async function buildBackup(options: { fullVersionHistory?: boolean } = {}
   };
 }
 
-/** Parse and structurally validate a backup file. Throws on any violation. */
+/** Parse and validate a backup file. Throw when it violates the schema. */
 export function parseBackup(text: string): BackupPayload {
   const raw: unknown = JSON.parse(text);
   return backupSchema.parse(raw);
@@ -305,8 +307,9 @@ function compareBackupToSeen(
 
 const short = (v: unknown): string => (v === null || v === undefined ? "-" : JSON.stringify(v));
 
-/** What a backup would change against the live database. Nothing is written. */
-export async function computeDiff(payload: BackupPayload) {
+/** Return the changes a backup would make. Do not write to the database. */
+export async function computeDiff(input: BackupPayload) {
+  const { payload, conversions } = normalizeBackupTribes(input);
   const state = await loadContentState();
 
   const cardsOut = payload.cards.map((c) => {
@@ -365,7 +368,7 @@ export async function computeDiff(payload: BackupPayload) {
 
   const featuresOut = payload.features.map((f) => ({ slug: f.slug, name: f.name, action: featureAction(f) }));
   const familiesOut = payload.speciesFamilies.map((f) => ({ name: f.name, action: familyAction(f) }));
-  const speciesOut = payload.species.map((s) => ({ name: s.name, action: speciesAction(s) }));
+  const speciesOut = payload.species.map((s) => ({ name: s.name, action: speciesAction(s), oldTribe: state.species.get(ci(s.name))?.familyName ?? null, tribe: s.speciesFamily }));
 
   const sum = (xs: { action: DiffAction }[]) => ({
     add: xs.filter((x) => x.action === "add").length,
@@ -378,6 +381,7 @@ export async function computeDiff(payload: BackupPayload) {
   return {
     schemaVersion: payload.schemaVersion,
     exportedAt: payload.exportedAt,
+    tribeConversions: conversions,
     summary: {
       cards: cardsSum,
       features: sum(featuresOut),
@@ -393,13 +397,15 @@ export async function computeDiff(payload: BackupPayload) {
 
 export type BackupDiffReport = Awaited<ReturnType<typeof computeDiff>>;
 
-/** Merge-apply a backup into the live database. Nothing is deleted. */
-export async function applyBackup(payload: BackupPayload) {
-  const state = await loadContentState();
+/** Merge newer backup records into the live database. */
+export async function applyBackup(input: BackupPayload) {
+  const { payload } = normalizeBackupTribes(input);
 
   const counts = { add: 0, update: 0, skip: 0 };
 
   await db.transaction(async (tx) => {
+    await tx.execute(sql`SET LOCAL synchronous_commit = on`);
+    const state = await loadContentState(tx);
     const familyIdByName = new Map<string, string>();
     for (const bf of payload.speciesFamilies) {
       const key = ci(bf.name);
@@ -439,6 +445,7 @@ export async function applyBackup(payload: BackupPayload) {
     for (const bs of payload.species) {
       const key = ci(bs.name);
       const live = state.species.get(key);
+      if (live) speciesIdByName.set(key, live.id);
       if (!live) {
         const [row] = await tx
           .insert(species)
@@ -556,7 +563,7 @@ export async function applyBackup(payload: BackupPayload) {
         counts.skip++;
       }
     }
-  });
+  }, { isolationLevel: "serializable" });
 
   revalidatePath("/cards");
   revalidatePath("/editor");
@@ -612,5 +619,5 @@ async function insertCardExtras(
 }
 
 function throwMissing(what: string): never {
-  throw new Error(`${what} is missing from the backup's catalog — refusing to import`);
+  throw new Error(`${what} is missing from the backup's catalog. Import stopped.`);
 }

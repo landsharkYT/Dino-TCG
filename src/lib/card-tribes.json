@@ -1,0 +1,494 @@
+[
+  {
+    "name": "Tyrannosaurs",
+    "icon": "tyrannosaurid.svg",
+    "members": [
+      {
+        "slug": "albertosaurus",
+        "species": "Albertosaurus sarcophagus"
+      },
+      {
+        "slug": "guanlong",
+        "species": "Guanlong wucaii"
+      },
+      {
+        "slug": "nanuqsaurus",
+        "species": "Nanuqsaurus hoglundi"
+      },
+      {
+        "slug": "tyrannosaurus-rex",
+        "species": "Tyrannosaurus rex"
+      },
+      {
+        "slug": "yutyrannus",
+        "species": "Yutyrannus huali"
+      }
+    ]
+  },
+  {
+    "name": "Allosaurs",
+    "icon": "allosaurid.svg",
+    "members": [
+      {
+        "slug": "acrocanthosaurus",
+        "species": "Acrocanthosaurus atokensis"
+      },
+      {
+        "slug": "allosaurus",
+        "species": "Allosaurus fragilis"
+      },
+      {
+        "slug": "carcharodontosaurus",
+        "species": "Carcharodontosaurus saharicus"
+      },
+      {
+        "slug": "concavenator",
+        "species": "Concavenator corcovatus"
+      },
+      {
+        "slug": "giganotosaurus",
+        "species": "Giganotosaurus carolinii"
+      },
+      {
+        "slug": "metriacanthosaurus",
+        "species": "Metriacanthosaurus parkeri"
+      },
+      {
+        "slug": "tyrannotitan",
+        "species": "Tyrannotitan chubutensis"
+      }
+    ]
+  },
+  {
+    "name": "Spinosaurs",
+    "icon": "spinosaurid.svg",
+    "members": [
+      {
+        "slug": "baryonyx",
+        "species": "Baryonyx walkeri"
+      },
+      {
+        "slug": "spinosaurus",
+        "species": "Spinosaurus aegyptiacus"
+      },
+      {
+        "slug": "suchomimus",
+        "species": "Suchomimus tenerensis"
+      }
+    ]
+  },
+  {
+    "name": "Horned Hunters",
+    "icon": "carnotaurus.svg",
+    "members": [
+      {
+        "slug": "carnotaurus",
+        "species": "Carnotaurus sastrei"
+      },
+      {
+        "slug": "ceratosaurus",
+        "species": "Ceratosaurus nasicornis"
+      }
+    ]
+  },
+  {
+    "name": "Crested Hunters",
+    "icon": "dilophosaurus.svg",
+    "members": [
+      {
+        "slug": "cryolophosaurus",
+        "species": "Cryolophosaurus ellioti"
+      },
+      {
+        "slug": "dilophosaurus",
+        "species": "Dilophosaurus wetherilli"
+      }
+    ]
+  },
+  {
+    "name": "Raptors",
+    "icon": "dromaeosaurid.svg",
+    "members": [
+      {
+        "slug": "deinoychus",
+        "species": "Deinonychus antirrhopus"
+      },
+      {
+        "slug": "troodon",
+        "species": "Troodon formosus"
+      },
+      {
+        "slug": "utahraptor",
+        "species": "Utahraptor ostrommaysi"
+      },
+      {
+        "slug": "velociraptor",
+        "species": "Velociraptor mongoliensis"
+      }
+    ]
+  },
+  {
+    "name": "Oviraptors",
+    "icon": "oviraptor.svg",
+    "members": [
+      {
+        "slug": "oviraptor",
+        "species": "Oviraptor philoceratops"
+      }
+    ]
+  },
+  {
+    "name": "Compsognathids",
+    "icon": "compy.svg",
+    "members": [
+      {
+        "slug": "compsognathus",
+        "species": "Compsognathus longipes"
+      }
+    ]
+  },
+  {
+    "name": "Therizinosaurs",
+    "icon": "therizinosaurid.svg",
+    "members": [
+      {
+        "slug": "therizinosaurus",
+        "species": "Therizinosaurus cheloniformis"
+      }
+    ]
+  },
+  {
+    "name": "Ostrich Dinosaurs",
+    "icon": "ornithomimid.svg",
+    "members": [
+      {
+        "slug": "deinocheirus",
+        "species": "Deinocheirus mirificus"
+      },
+      {
+        "slug": "gallimimus",
+        "species": "Gallimimus bullatus"
+      },
+      {
+        "slug": "ornithomimus",
+        "species": "Ornithomimus velox"
+      },
+      {
+        "slug": "struthiomimus",
+        "species": "Struthiomimus altus"
+      }
+    ]
+  },
+  {
+    "name": "Duckbills",
+    "icon": "hadrosaurid.svg",
+    "members": [
+      {
+        "slug": "corythosaurus",
+        "species": "Corythosaurus casuarius"
+      },
+      {
+        "slug": "edmontosaurus",
+        "species": "Edmontosaurus regalis"
+      },
+      {
+        "slug": "maiasaura",
+        "species": "Maiasaura peeblesorum"
+      },
+      {
+        "slug": "parasaurolophus",
+        "species": "Parasaurolophus walkeri"
+      },
+      {
+        "slug": "shantungosaurus",
+        "species": "Shantungosaurus giganteus"
+      }
+    ]
+  },
+  {
+    "name": "Iguanodonts",
+    "icon": "iguanodontid.svg",
+    "members": [
+      {
+        "slug": "iguanodon",
+        "species": "Iguanodon bernissartensis"
+      }
+    ]
+  },
+  {
+    "name": "Horned Dinosaurs",
+    "icon": "ceratopsid.svg",
+    "members": [
+      {
+        "slug": "aquilops",
+        "species": "Aquilops americanus"
+      },
+      {
+        "slug": "styracosaurus",
+        "species": "Styracosaurus albertensis"
+      },
+      {
+        "slug": "triceratops",
+        "species": "Triceratops horridus"
+      }
+    ]
+  },
+  {
+    "name": "Armored Dinosaurs",
+    "icon": "ankylosaurid.svg",
+    "members": [
+      {
+        "slug": "ankylosaurus",
+        "species": "Ankylosaurus magniventris"
+      },
+      {
+        "slug": "nodosaurus",
+        "species": "Nodosaurus textilis"
+      },
+      {
+        "slug": "kentrosaurus",
+        "species": "Kentrosaurus aethiopicus"
+      },
+      {
+        "slug": "stegosaurus",
+        "species": "Stegosaurus stenops"
+      }
+    ]
+  },
+  {
+    "name": "Domeheads",
+    "icon": "pachycephalosaurid.svg",
+    "members": [
+      {
+        "slug": "pachycephalosaurus",
+        "species": "Pachycephalosaurus wyomingensis"
+      },
+      {
+        "slug": "stygimoloch",
+        "species": "Stygimoloch spinifer"
+      }
+    ]
+  },
+  {
+    "name": "Longnecks",
+    "icon": "sauropoda.svg",
+    "members": [
+      {
+        "slug": "argentinosaurus",
+        "species": "Argentinosaurus huinculensis"
+      },
+      {
+        "slug": "brachiosaurus",
+        "species": "Brachiosaurus altithorax"
+      },
+      {
+        "slug": "diplodocus",
+        "species": "Diplodocus longus"
+      },
+      {
+        "slug": "dreadnoughtus",
+        "species": "Dreadnoughtus schrani"
+      }
+    ]
+  },
+  {
+    "name": "Pterosaurs",
+    "icon": "pterosaur.svg",
+    "members": [
+      {
+        "slug": "dimorphodon",
+        "species": "Dimorphodon macronyx"
+      },
+      {
+        "slug": "pteranodon",
+        "species": "Pteranodon longiceps"
+      },
+      {
+        "slug": "quetzalcoatlus",
+        "species": "Quetzalcoatlus northropi"
+      }
+    ]
+  },
+  {
+    "name": "Crocodile Kin",
+    "icon": "crocodilian.svg",
+    "members": [
+      {
+        "slug": "deinosuchus",
+        "species": "Deinosuchus hatcheri"
+      },
+      {
+        "slug": "fasolasuchus",
+        "species": "Fasolasuchus tenax"
+      },
+      {
+        "slug": "kaprosuchus",
+        "species": "Kaprosuchus saharicus"
+      },
+      {
+        "slug": "sarcosuchus",
+        "species": "Sarcosuchus imperator"
+      }
+    ]
+  },
+  {
+    "name": "Amphibians",
+    "icon": "frog.svg",
+    "members": [
+      {
+        "slug": "beelzubufo",
+        "species": "Beelzebufo ampinga"
+      },
+      {
+        "slug": "diplocaulus",
+        "species": "Diplocaulus salamandroides"
+      }
+    ]
+  },
+  {
+    "name": "Turtles",
+    "icon": "turtle.svg",
+    "members": [
+      {
+        "slug": "archelon",
+        "species": "Archelon ischyros"
+      },
+      {
+        "slug": "carbonemys",
+        "species": "Carbonemys cofrinii"
+      }
+    ]
+  },
+  {
+    "name": "Lizards",
+    "icon": "lizards.svg",
+    "members": [
+      {
+        "slug": "megalania",
+        "species": "Varanus priscus"
+      }
+    ]
+  },
+  {
+    "name": "Snakes",
+    "icon": "snakes.svg",
+    "members": [
+      {
+        "slug": "titanoboa",
+        "species": "Titanoboa cerrejonensis"
+      }
+    ]
+  },
+  {
+    "name": "Sea Reptiles",
+    "icon": "plesiosaur.svg",
+    "members": [
+      {
+        "slug": "ichthyosaurus",
+        "species": "Ichthyosaurus communis"
+      },
+      {
+        "slug": "shastasaurus",
+        "species": "Shastasaurus pacificus"
+      },
+      {
+        "slug": "plesiosaurus",
+        "species": "Plesiosaurus dolichodeirus"
+      },
+      {
+        "slug": "pliosaurus",
+        "species": "Pliosaurus brachydeirus"
+      },
+      {
+        "slug": "mosasaurus",
+        "species": "Mosasaurus hoffmannii"
+      }
+    ]
+  },
+  {
+    "name": "Mammals",
+    "icon": "mammals.svg",
+    "members": [
+      {
+        "slug": "basilosaurus",
+        "species": "Basilosaurus cetoides"
+      },
+      {
+        "slug": "livyatan",
+        "species": "Livyatan melvillei"
+      },
+      {
+        "slug": "paraceratherium",
+        "species": "Paraceratherium transouralicum"
+      },
+      {
+        "slug": "smilodon",
+        "species": "Smilodon populator"
+      },
+      {
+        "slug": "woolly-mammoth",
+        "species": "Mammuthus primigenius"
+      }
+    ]
+  },
+  {
+    "name": "Fish",
+    "icon": "fish.svg",
+    "members": [
+      {
+        "slug": "coelacanth",
+        "species": "Coelacanthus granulatus"
+      },
+      {
+        "slug": "dunkleosteus",
+        "species": "Dunkleosteus terrelli"
+      },
+      {
+        "slug": "helicoprion",
+        "species": "Helicoprion bessonowi"
+      },
+      {
+        "slug": "leedsichthys",
+        "species": "Leedsichthys problematicus"
+      },
+      {
+        "slug": "megalodon",
+        "species": "Otodus megalodon"
+      },
+      {
+        "slug": "xiphactinus",
+        "species": "Xiphactinus audax"
+      }
+    ]
+  },
+  {
+    "name": "Cephalopods",
+    "icon": "squid.svg",
+    "members": [
+      {
+        "slug": "tusoteuthis",
+        "species": "Tusoteuthis longa"
+      }
+    ]
+  },
+  {
+    "name": "Dimetrodonts",
+    "icon": "dimetrodon.svg",
+    "members": [
+      {
+        "slug": "dimetrodon",
+        "species": "Dimetrodon limbatus"
+      }
+    ]
+  },
+  {
+    "name": "Birds",
+    "icon": "birds.svg",
+    "members": []
+  },
+  {
+    "name": "Arthropods",
+    "icon": "arthropods.svg",
+    "members": []
+  }
+]

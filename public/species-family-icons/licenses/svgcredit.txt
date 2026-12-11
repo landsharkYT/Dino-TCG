@@ -1,0 +1,33 @@
+Tyrannosaurid: You must give credit to Emily Willoughby. https://creativecommons.org/licenses/by-sa/3.0/
+Spinosaurid: You must give credit to Alessio Ciaffi. https://creativecommons.org/licenses/by/4.0/
+Ornithomimid:     You must give credit to Scott Hartman. https://creativecommons.org/licenses/by-nc-sa/3.0/
+Therizinosaurid: This work has been dedicated to the public domain.
+Abelisaurid: You must give credit to Tasman Dixon.  https://creativecommons.org/licenses/by/4.0/
+Iguanodontid: You must give credit to Jaime Headden. https://creativecommons.org/licenses/by/3.0/
+Stegosaurid: You must give credit to Andrew A. Farke. https://creativecommons.org/licenses/by/3.0/
+Ankylosaurid: You must give credit to Andrew A. Farke. https://creativecommons.org/licenses/by/3.0/
+Sauropoda: You must give credit to DiBgd (modified by T. Michael Keesey). https://creativecommons.org/licenses/by-sa/3.0/
+Ceratopsid:  This work has been dedicated to the public domain.
+Dromaeosaurid: You must give credit to Scott Hartman. https://creativecommons.org/licenses/by-nc-sa/3.0/
+Pachycephalosaurid: You must give credit to Emily Willoughby. https://creativecommons.org/licenses/by-sa/3.0/
+Hadrosaurid: You must give credit to Nobu Tamura (vectorized by T. Michael Keesey). https://creativecommons.org/licenses/by-nc/3.0/
+Pterosaur: You must give credit to Matt Dempsey. https://creativecommons.org/licenses/by/4.0/
+Mosasaur: You must give credit to T. K. Robinson. https://creativecommons.org/licenses/by-nc/3.0/
+Plesiosaur: You must give credit to Adam Stuart Smith (vectorized by T. Michael Keesey). https://creativecommons.org/licenses/by-sa/3.0/
+Ichthyosaur: This work has been dedicated to the public domain.
+Crocodilian: This work has been dedicated to the public domain.
+Allosaurus: You must give credit to Scott Hartman. https://creativecommons.org/licenses/by-nc-sa/3.0/
+Carnotaurus: This work has been dedicated to the public domain.
+Dilophosaurus: This work has been dedicated to the public domain.
+Oviraptor: You must give credit to Ivan Iofrida. https://creativecommons.org/licenses/by/4.0/
+Compy: This work has been dedicated to the public domain.
+Frog: You must give credit to Nobu Tamura (modified by T. Michael Keesey). https://creativecommons.org/licenses/by/4.0/
+Turtle: This work has been identified as being free of known restrictions. https://creativecommons.org/publicdomain/mark/1.0/
+Lizards: This work has been dedicated to the public domain.
+Snakes: You must give credit to Nobu Tamura (modified by T. Michael Keesey). https://creativecommons.org/licenses/by/3.0/
+Mammals: This work has been dedicated to the public domain.
+Fish: You must give credit to Scott Hartman. https://creativecommons.org/licenses/by/3.0/
+Squid: This work has been dedicated to the public domain.
+Dimetrodon: You must give credit to Dmitry Bogdanov. https://creativecommons.org/licenses/by-sa/3.0/
+Arthropods: You must give credit to Jun. https://creativecommons.org/licenses/by/4.0/
+Birds: You must give credit to Jaime Chirinos (vectorized by T. Michael Keesey). https://creativecommons.org/licenses/by/3.0/

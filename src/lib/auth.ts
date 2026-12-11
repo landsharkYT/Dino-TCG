@@ -2,7 +2,10 @@ import "server-only";
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { db } from "@/db/client";
+import { users } from "@/db/schema";
+import { signSession as signDesignerSession, verifySession as verifyDesignerSession } from "./designer-session";
 
 import { hashPassword, verifyPassword } from "./password";
 
@@ -17,40 +20,21 @@ function sessionSecret(): string {
   return secret;
 }
 
-export function signSession(userId: string): string {
-  const payload = Buffer.from(
-    JSON.stringify({ userId, exp: Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000 }),
-  ).toString("base64url");
-  const sig = createHmac("sha256", sessionSecret()).update(payload).digest("base64url");
-  return `${payload}.${sig}`;
-}
-
-export function verifySession(token: string | undefined): string | null {
-  if (!token) return null;
-  const [payload, sig] = token.split(".");
-  if (!payload || !sig) return null;
-  const expected = createHmac("sha256", sessionSecret()).update(payload).digest("base64url");
-  const a = Buffer.from(sig);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
-  try {
-    const data = JSON.parse(Buffer.from(payload, "base64url").toString()) as {
-      userId: string;
-      exp: number;
-    };
-    if (data.exp < Date.now()) return null;
-    return data.userId;
-  } catch {
-    return null;
-  }
+export function signSession(userId: string) { return signDesignerSession(userId, sessionSecret()); }
+export function verifySession(token: string | undefined) { return token ? verifyDesignerSession(token, sessionSecret()) : null; }
+export async function currentDesigner() {
+  const store = await cookies();
+  const id = verifySession(store.get(SESSION_COOKIE)?.value);
+  if (!id) return null;
+  const [user] = await db.select({ id: users.id, username: users.username }).from(users).where(eq(users.id, id)).limit(1);
+  return user ?? null;
 }
 
 /** Returns the current designer's userId or redirects to the login page. */
 export async function requireDesigner(): Promise<string> {
-  const store = await cookies();
-  const userId = verifySession(store.get(SESSION_COOKIE)?.value);
-  if (!userId) redirect("/auth/login");
-  return userId;
+  const user = await currentDesigner();
+  if (!user) redirect("/auth/login");
+  return user.id;
 }
 
 export async function setSessionCookie(userId: string) {

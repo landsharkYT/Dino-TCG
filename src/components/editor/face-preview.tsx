@@ -17,9 +17,9 @@ const ART_RECESS = 8;
 const ETCH_DEPTH = 16;
 
 const segment = (active: boolean) =>
-  active
-    ? "rounded-[6px] bg-primary px-3 py-1.5 text-sm font-semibold text-primary-ink disabled:opacity-40"
-    : "rounded-[6px] px-3 py-1.5 text-sm text-mute hover:text-ink disabled:opacity-40";
+  `border-b-2 px-2 py-1.5 text-xs disabled:opacity-40 ${
+    active ? "border-ink font-medium text-ink" : "border-transparent text-mute hover:text-ink"
+  }`;
 
 export function FacePreview({
   card,
@@ -169,8 +169,9 @@ export function FacePreview({
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <div className="inline-flex items-center gap-1 rounded-lg border border-line bg-field p-1">
+      <div className="mb-4 space-y-1">
+        <div role="group" aria-label="View" className="flex flex-wrap items-center gap-1">
+          <span className="w-11 text-xs text-mute">View</span>
           {(["2d", "3d"] as ViewMode[]).map((m) => (
             <button
               key={m}
@@ -182,7 +183,8 @@ export function FacePreview({
             </button>
           ))}
         </div>
-        <div className="inline-flex items-center gap-1 rounded-lg border border-line bg-field p-1">
+        <div role="group" aria-label="Finish" className="flex flex-wrap items-center gap-1">
+          <span className="w-11 text-xs text-mute">Finish</span>
           {(["normal", "foil", "gold"] as Finish[]).map((f) => (
             <button
               key={f}
@@ -198,12 +200,13 @@ export function FacePreview({
             disabled={frameKind === "full"}
             className={segment(finish === "reverse")}
             aria-pressed={finish === "reverse"}
-            data-tip={frameKind === "full" ? "Reverse holo is unavailable in the Full art frame" : undefined}
+            data-tip={frameKind === "full" ? "Reverse holo isn't available in Full art" : undefined}
           >
             Reverse holo
           </button>
         </div>
-        <div className="inline-flex items-center gap-1 rounded-lg border border-line bg-field p-1">
+        <div role="group" aria-label="Frame" className="flex flex-wrap items-center gap-1">
+          <span className="w-11 text-xs text-mute">Frame</span>
           {(["standard", "full"] as FrameKind[]).map((f) => (
             <button
               key={f}
@@ -226,7 +229,7 @@ export function FacePreview({
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onDoubleClick={mode === "3d" ? reset : undefined}
-        data-tip={mode === "3d" ? "Drag to tilt · double-click to reset" : undefined}
+        data-tip={mode === "3d" ? "Drag to tilt. Double-click to reset." : undefined}
       >
         {mode === "3d" ? (
           <div

@@ -1,0 +1,84 @@
+import { createEditorFixture, cleanupEditorFixtures } from "./fixtures/editor-account.mjs";
+import assert from 'node:assert/strict';
+import {  randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+const require = createRequire(process.cwd()+'/package.json');require('dotenv').config({quiet:true});
+const { Client } = require('pg');
+const original = new URL(process.env.DATABASE_URL);
+assert.ok(['localhost','127.0.0.1','[::1]'].includes(original.hostname),'local databases only');
+const database = 'dinotcg_tribe_test_'+randomUUID().replaceAll('-','');
+const connection = new URL(original);connection.pathname='/'+database;
+const env = {...process.env,DATABASE_URL:connection.toString(),ACCOUNT_APP_URL:'http://localhost:3111/dino-tcg',ACCOUNT_REGISTRATION_OPEN:'false'};
+const admin = new Client({connectionString:original.toString()});
+let server;let test;let created=false;
+const run = (args) => new Promise((resolve,reject)=>{
+ const child=spawn(process.execPath,args,{env,stdio:['ignore','pipe','pipe']});let output='';
+ child.stdout.on('data',chunk=>output+=chunk);child.stderr.on('data',chunk=>output+=chunk);
+ child.on('error',reject);child.on('exit',code=>code===0?resolve(output):reject(new Error(output.replaceAll(connection.toString(),'[test database]'))));
+});
+const origin='http://localhost:3111';const base=origin+'/dino-tcg';
+let cookie='';
+const post = async payload=>{
+ const body=new FormData();body.append('file',new Blob([JSON.stringify(payload)],{type:'application/json'}),'fixture.json');
+ return fetch(base+'/api/import/backup/apply',{method:'POST',headers:{cookie},body});
+};
+const date='2026-01-01T00:00:00.000Z';
+const version={versionNumber:1,trigger:'manual',note:'historical fixture',createdAt:date,data:{family:'Abelisaurid',marker:'preserve exactly'}};
+const card=(slug,species)=>({slug,name:slug,biomassCost:2,cardType:'dinosaur',status:'draft',rulesText:null,flavorText:null,artUrl:null,artist:null,artCrop:null,cardColor:null,cardPattern:'none',createdAt:date,updatedAt:date,dinosaur:{hp:3,atk:2,def:1,size:3,species},features:[],versions:[version]});
+const payload={schemaVersion:1,exportedAt:date,features:[],speciesFamilies:['Abelisaurid','Ornithomimid'].map(name=>({name,createdAt:date,updatedAt:date})),species:[{name:'Tyrannosaurus rex',speciesFamily:'Abelisaurid',createdAt:date,updatedAt:date},{name:'Gallimimus bullatus',speciesFamily:'Ornithomimid',createdAt:date,updatedAt:date},{name:'Dinichthys terrelli',speciesFamily:'Abelisaurid',createdAt:date,updatedAt:date}],cards:[card('test-tyrannosaur','Tyrannosaurus rex'),card('test-gallimimus','Gallimimus bullatus')]};
+const hash = async()=> (await test.query(`select md5(coalesce(jsonb_agg(to_jsonb(s) order by s.id)::text,'[]')) as hash from species s`)).rows[0].hash;
+try {
+ await admin.connect();await admin.query(`CREATE DATABASE "${database}"`);created=true;
+ await run(['node_modules/drizzle-kit/bin.cjs','push','--force']);
+ await run(['--import','tsx','scripts/account-operator.ts','migrate','reviewed','--apply']);
+ test=new Client({connectionString:connection.toString()});await test.connect();
+ const legacyId='20516194-23af-4abc-a954-cb8e740a9ca6';
+ const family=(await test.query("insert into species_families(name) values('Abelisaurid') returning id")).rows[0].id;
+ await test.query('insert into species(id,name,species_family_id) values($1,$2,$3)',[legacyId,'Dinichthys terrelli',family]);
+ const unknownId=randomUUID();
+ await test.query('insert into species(id,name,species_family_id) values($1,$2,$3)',[unknownId,'Unknown unused legacy species',family]);
+ const beforeRejected=await hash();
+ await assert.rejects(run(['--import','tsx','scripts/migrate-card-tribes.ts','--apply']),/Unmapped species "Unknown unused legacy species"/);
+ assert.equal(await hash(),beforeRejected,'an unmapped unused species aborts before any assignment changes');
+ assert.equal((await test.query('select count(*)::int as count from species_families')).rows[0].count,1,'failed migration does not create tribe rows');
+ await test.query('delete from species where id=$1',[unknownId]);
+ const migration=await run(['--import','tsx','scripts/migrate-card-tribes.ts','--apply']);
+ const report=JSON.parse(migration.slice(migration.indexOf('{\n  "mode"')));
+ assert.equal(report.assignedSpecies,1);assert.equal(report.unusedSpecies,1);assert.equal(report.assignedCards,0);
+ assert.deepEqual(report.assignments.map(row=>[row.id,row.species,row.old,row.next,row.cards]),[[legacyId,'Dinichthys terrelli','Abelisaurid','Fish',0]]);
+ const migrated=(await test.query('select s.id,s.name,f.name as tribe from species s join species_families f on f.id=s.species_family_id')).rows[0];
+ assert.deepEqual(migrated,{id:legacyId,name:'Dinichthys terrelli',tribe:'Fish'});
+ const repeated=await run(['--import','tsx','scripts/migrate-card-tribes.ts','--apply']);
+ assert.equal(JSON.parse(repeated.slice(repeated.indexOf('{\n  "mode"'))).changedSpecies,0,'unused-species migration is idempotent');
+ await new Promise((resolve,reject)=>{
+  server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-p','3111'],{env,stdio:['ignore','pipe','pipe']});
+  const timer=setTimeout(()=>reject(new Error('Test server startup timeout')),20000);let output='';
+  const receive=chunk=>{output+=chunk;if(output.includes('Ready in')){clearTimeout(timer);resolve();}};
+  server.stdout.on('data',receive);server.stderr.on('data',receive);server.on('error',reject);server.on('exit',()=>{clearTimeout(timer);reject(new Error('Test server stopped before ready'));});
+ });
+ cookie=(await createEditorFixture({baseURL:base,databaseURL:connection.toString()})).cookie;
+ let response=await post(payload);assert.equal(response.status,200,await response.text());
+ assert.deepEqual((await test.query('select s.name,f.name as tribe from species s join species_families f on f.id=s.species_family_id order by s.name')).rows,[{name:'Dinichthys terrelli',tribe:'Fish'},{name:'Gallimimus bullatus',tribe:'Ostrich Dinosaurs'},{name:'Tyrannosaurus rex',tribe:'Tyrannosaurs'}]);
+ const ids=(await test.query('select id from species order by id')).rows;
+ const snapshots=(await test.query('select data from card_versions order by id')).rows;assert.ok(snapshots.every(row=>JSON.stringify(row.data)===JSON.stringify(version.data)));
+ const future='2026-12-31T00:00:00.000Z';
+ const newer={...payload,exportedAt:future,species:payload.species.map(record=>({...record,updatedAt:future})),cards:payload.cards.map(record=>({...record,updatedAt:future,name:record.name+' updated'}))};
+ response=await post(newer);assert.equal(response.status,200,await response.text());
+ assert.deepEqual((await test.query('select id from species order by id')).rows,ids,'existing species reused during updates');
+ assert.deepEqual((await test.query('select data from card_versions order by id')).rows,snapshots,'historical data preserved');
+ await test.query(`create function reject_tribe_fixture() returns trigger language plpgsql as $$ begin if new.slug='reject-tribe-fixture' then raise exception 'intentional import failure'; end if; return new; end $$`);
+ await test.query('create trigger reject_tribe_fixture before insert on cards for each row execute function reject_tribe_fixture()');
+ const before=await hash();
+ const failing={...newer,species:newer.species.map(record=>({...record,speciesFamily:'Raptors',updatedAt:'2027-01-01T00:00:00.000Z'})),cards:[...newer.cards,card('reject-tribe-fixture','Tyrannosaurus rex')]};
+ response=await post(failing);assert.equal(response.status,400);
+ assert.equal(await hash(),before,'species updates rolled back after later card failure');
+ assert.equal((await test.query("select count(*)::int as count from cards where slug='reject-tribe-fixture'")).rows[0].count,0);
+ console.log('PASS: unused-species migration and preservation, fail-closed unknown unused species, isolated HTTP legacy import with an unused record, existing species reuse on newer imports, preserved snapshots, and full rollback when a later card insert fails. Development data untouched.');
+} finally {
+ await cleanupEditorFixtures();
+ if(server){server.kill('SIGTERM');await new Promise(resolve=>server.exitCode!==null?resolve():server.once('exit',resolve));}
+ if(test)await test.end();
+ if(created)await admin.query(`DROP DATABASE "${database}" WITH (FORCE)`);
+ await admin.end();
+}

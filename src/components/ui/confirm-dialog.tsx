@@ -7,6 +7,7 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel = "Delete",
+  cancelLabel = "Cancel",
   tone = "danger",
   onCancel,
   onConfirm,
@@ -15,6 +16,7 @@ export function ConfirmDialog({
   title: string;
   message: React.ReactNode;
   confirmLabel?: string;
+  cancelLabel?: string;
   tone?: "danger" | "primary";
   onCancel: () => void;
   onConfirm: () => void;
@@ -55,7 +57,7 @@ export function ConfirmDialog({
             onClick={onCancel}
             className="rounded-md border border-line px-4 py-1.5 text-sm text-ink hover:bg-panel-hi"
           >
-            Cancel
+            {cancelLabel}
           </button>
           <button
             type="button"

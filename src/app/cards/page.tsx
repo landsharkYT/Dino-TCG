@@ -1,15 +1,20 @@
+import { cookies } from "next/headers";
+import { CatalogLayout } from "@/components/cards/catalog-layout";
+import { PageSizeControl } from "@/components/cards/page-size-control";
+import { PAGE_SIZE_COOKIE, resolvePageSize } from "@/lib/catalog-pagination";
 import type { Metadata } from "next";
 
 import { CardList } from "@/components/cards/card-list";
 import { CardSortWidget } from "@/components/cards/card-sort";
-import { FilterForm, type FilterState } from "@/components/cards/filter-form";
+import { FilterForm } from "@/components/cards/filter-form";
 import { Pagination } from "@/components/cards/pagination";
 import { getFilterOptions, searchCards } from "@/db/queries";
 import { DEFAULT_SORT, SORT_DEFAULT_DIR, isSortDir, isSortKey } from "@/lib/card-sort";
 import { CARD_TYPES } from "@/lib/schemas";
+import { buildBrowseHref, parseCatalogSearch } from "@/lib/catalog-search";
 
 export const metadata: Metadata = {
-  title: "Card Database",
+  title: "Card database",
 };
 
 const text = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
@@ -25,64 +30,64 @@ export default async function CardsPage({ searchParams }: PageProps<"/cards">) {
   const sp = await searchParams;
   const options = await getFilterOptions();
 
-  const featureSlug = text(sp.feature);
-  const familySlug = text(sp.family);
+  const parsed = parseCatalogSearch(sp, options);
+  const filters = parsed.filters;
   const sortParam = text(sp.sort);
   const sort = isSortKey(sortParam) ? sortParam : DEFAULT_SORT;
   const dirParam = text(sp.dir);
   const dir = isSortDir(dirParam) ? dirParam : SORT_DEFAULT_DIR[sort];
-  const page = int(sp.page, 1, 1000);
+  const page = int(sp.page, 1, Number.MAX_SAFE_INTEGER);
+  const pageSize = resolvePageSize(text(sp.pageSize), (await cookies()).get(PAGE_SIZE_COOKIE)?.value);
 
-  const filters: FilterState = {
-    q: text(sp.q),
-    type: text(sp.type),
-    costMin: text(sp.costMin),
-    costMax: text(sp.costMax),
-    sizeMin: text(sp.sizeMin),
-    sizeMax: text(sp.sizeMax),
-    feature: featureSlug,
-    family: familySlug,
-    sort,
-    dir,
-  };
+  filters.pageSize = String(pageSize);
+  filters.sort = sort;
+  filters.dir = dir;
 
-  const result = await searchCards(
+  const result = parsed.errors.length ? { items: [], total: 0, page: 1, pages: 1 } : await searchCards(
     {
-      q: text(sp.q),
-      cardType: text(sp.type) && (CARD_TYPES as readonly string[]).includes(text(sp.type)!) ? text(sp.type) : undefined,
+      q: parsed.searchText,
+      cardTypes: filters.type,
       costMin: int(sp.costMin, 0, 99),
       costMax: int(sp.costMax, 0, 99),
       sizeMin: int(sp.sizeMin, 1, 10),
       sizeMax: int(sp.sizeMax, 1, 10),
-      featureSlugs: featureSlug && options.features.some((f) => f.slug === featureSlug) ? [featureSlug] : undefined,
-      familySlug: familySlug && options.families.some((f) => f.slug === familySlug) ? familySlug : undefined,
+      featureSlugs: filters.feature,
+      featureMatch: filters.tagMatch,
+      excludedFeatureSlugs: filters.excludeFeature,
+      familySlugs: filters.tribe,
+      excludedFamilySlugs: filters.excludeTribe,
     },
-    { sort, dir, page },
+    { sort, dir, page, pageSize },
   );
+
+  const activeCount = CARD_TYPES.length - (filters.type?.length ?? CARD_TYPES.length) + [filters.costMin, filters.costMax, filters.sizeMin, filters.sizeMax].filter(Boolean).length + (filters.feature?.length ?? 0) + (filters.excludeFeature?.length ?? 0) + (filters.tribe?.length ?? 0) + (filters.excludeTribe?.length ?? 0);
 
   return (
     <div className="mx-auto max-w-[1800px]">
-      <div className="mb-6 flex items-baseline justify-between gap-4">
-        <h1 className="text-2xl font-bold tracking-tight">Card Database</h1>
-        <div className="flex shrink-0 items-center gap-3">
-          <p className="text-xs text-faint">
-            {result.total} card{result.total === 1 ? "" : "s"}
-          </p>
-          <CardSortWidget searchParams={sp} />
-        </div>
+      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="text-2xl font-bold tracking-tight">Card database</h1>
+        <p className="text-sm text-mute">{result.total} card{result.total === 1 ? "" : "s"}</p>
       </div>
-
-      <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <aside className="lg:sticky lg:top-4 lg:self-start">
-          <FilterForm filters={filters} features={options.features} families={options.families} />
-        </aside>
-
-        <div className="min-w-0">
-          <CardList items={result.items} />
-
-          <Pagination filters={filters} page={result.page} pages={result.pages} total={result.total} />
-        </div>
-      </div>
+      <CatalogLayout activeCount={activeCount}
+        filters={<FilterForm key={buildBrowseHref(filters)} filters={filters} features={options.features} families={options.families} />}
+        search={
+          <label className="text-xs text-mute">
+            Search
+            <input key={filters.q ?? ""} form="catalog-filters" name="q" type="search" defaultValue={filters.q}
+              placeholder="Name or rules text" className="mt-1 block h-[38px] w-full rounded border border-line bg-field px-3 text-sm text-ink" />
+          </label>
+        }
+        help={<details className="text-xs text-mute">
+          <summary className="cursor-pointer">Search syntax</summary>
+          <p className="mt-1">Use type:, tag:, tribe:.</p>
+        </details>}
+        sort={<CardSortWidget filters={filters} />}
+        pageSize={<PageSizeControl key={pageSize} pageSize={pageSize} filters={filters} />}
+      >
+        {parsed.errors.length > 0 && <ul role="alert" className="mb-4 space-y-1 border-l-2 border-danger pl-3 text-sm text-danger">{parsed.errors.map(error => <li key={error}>{error}</li>)}</ul>}
+        <CardList items={result.items} page={result.page} pageSize={pageSize} total={result.total} />
+        <Pagination filters={filters} page={result.page} pages={result.pages} total={result.total} pageSize={pageSize} />
+      </CatalogLayout>
     </div>
   );
 }

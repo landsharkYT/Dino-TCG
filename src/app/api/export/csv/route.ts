@@ -1,3 +1,5 @@
+import { canonicalFeatureOrder } from "@/lib/feature-order";
+import { displayTribe } from "@/lib/card-tribes";
 import { buildBackup } from "@/lib/backup";
 import { requireDesigner } from "@/lib/auth";
 
@@ -19,6 +21,7 @@ const HEADERS = [
   "DEF",
   "Size",
   "Species",
+  "Tribe",
   "Features",
 ];
 
@@ -34,7 +37,8 @@ export async function GET() {
     return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
   const payload = await buildBackup();
-  const featureName = new Map(payload.features.map((f) => [f.slug, f.name]));
+  const tribes = new Map(payload.species.map(species => [species.name.toLowerCase(), displayTribe(species.speciesFamily)]));
+  const definitions = new Map(payload.features.map((feature) => [feature.slug, feature]));
 
   const rows = payload.cards.map((c) => [
     c.slug,
@@ -54,7 +58,8 @@ export async function GET() {
     c.dinosaur?.def ?? "",
     c.dinosaur?.size ?? "",
     c.dinosaur?.species ?? "",
-    c.features.map((f) => `${featureName.get(f.slug) ?? f.slug}${f.value ? " " + f.value : ""}`).join("; "),
+    c.dinosaur ? tribes.get(c.dinosaur.species.toLowerCase()) ?? "" : "",
+    canonicalFeatureOrder(c.features.map(link => ({ ...definitions.get(link.slug), ...link, name: definitions.get(link.slug)?.name ?? link.slug }))).map(feature => `${feature.name}${feature.value != null ? " " + feature.value : ""}`).join("; "),
   ]);
 
   const csv = [HEADERS, ...rows].map((r) => r.map(csvCell).join(",")).join("\n");

@@ -1,0 +1,6 @@
+[
+  {"source":"health","title":"Health normal","sourceUrl":"https://game-icons.net/1x1/sbed/health-normal.html","svgUrl":"https://game-icons.net/icons/ffffff/transparent/1x1/sbed/health-normal.svg","localAsset":"public/hp.svg"},
+  {"source":"attack","title":"Claw slashes","sourceUrl":"https://game-icons.net/1x1/lorc/claw-slashes.html","svgUrl":"https://game-icons.net/icons/ffffff/transparent/1x1/lorc/claw-slashes.svg","localAsset":"public/attack.svg"},
+  {"source":"shield","title":"Shield","sourceUrl":"https://game-icons.net/1x1/sbed/shield.html","svgUrl":"https://game-icons.net/icons/ffffff/transparent/1x1/sbed/shield.svg","localAsset":"public/defense.svg"},
+  {"source":"size","title":"Growth","sourceUrl":"https://game-icons.net/1x1/delapouite/growth.html","svgUrl":"https://game-icons.net/icons/ffffff/transparent/1x1/delapouite/growth.svg","localAsset":"public/size.svg"}
+]

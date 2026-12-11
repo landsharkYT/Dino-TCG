@@ -37,6 +37,33 @@
       "opacity": 0.45,
       "sha256": "477cfca32cba6f5268320662d19d86ec448bdb8aeb2e3d1afceffcb3920a17c4",
       "prompt": "Use case: stylized-concept. Asset type: full-bleed portrait raster material background for a dinosaur trading card, aspect ratio 5:7. Match the quality of a worn botanical painting on matte paper: visible fine paper fibers, pigment granulation, rubbed ink, irregular stain edges, subtle age-softening, natural variation across the whole surface. It must look physically printed and painted, with real surface texture. Keep the upper title zone and central rules-reading area dark, subdued and low contrast, while meaningful detail concentrates asymmetrically toward the outer sides and lower body. Detail also fades naturally behind the title. No blank cutout: a separate dinosaur illustration will cover the upper middle. Only background art, not a finished card or a mockup. No text, lettering, numbers, logos, watermark, border, ornamental frame, dinosaurs or animals. Avoid vector geometry, repeated tiles, smooth gradients, plastic gloss, flowing ribbon shapes, concentric decorative loops, pasted sticker objects or a centrally framed scene. Theme: AQUATIC. Deep petrol teal, muted blue green, silt grey and subdued pale mineral turquoise. A painted impression of underwater material, with fine sediment grain, softened algae staining and naturally broken refracted-light caustics. Uneven dappled light disperses through the surface, with faint, anatomically plausible submerged reed and aquatic-leaf impressions toward the lower outer edges. Broad quiet dark center, matte tactile pigment and paper fibers visible throughout. The artwork should feel like a worn naturalist water study absorbed into paper, not a glossy water photograph. No stacked wave ribbons, continuous decorative sine curves, overlapping vector loops, bubble clipart, fish, shells, coral logos, horizon or cartoon water."
+    },
+    {
+      "pattern": "amphibious",
+      "asset": "public/card-patterns/amphibious.webp",
+      "opacity": 0.45,
+      "sha256": "173f0007eefb2fa3a291f1f4739d19fe8e2cd02d2a49586f7ef807aa254f50fa",
+      "source_sha256": "85c7f6cd1ed362376e017cd95acdfd7941a7a9ab4e783500e4e993c7b9bd54a0",
+      "prompt_summary": "Above-water wetland shoreline, exposed wet mud/sand, shallow water and reeds.",
+      "approval_reference": "docs/art/pattern-proposals/preview.html"
+    },
+    {
+      "pattern": "ectotherm",
+      "asset": "public/card-patterns/ectotherm.webp",
+      "opacity": 0.45,
+      "sha256": "12f8e70965f3b4781c0e1a2cdbd366e686deed0c793c87ed687e83ed98de2300",
+      "source_sha256": "9cdd8980f63ecfb5269a070f54b307e447ac1ce55d56f7e64c4c7438002fff2a",
+      "prompt_summary": "Scorching desert, cracked dry clay, weathered sandstone and sparse dunes.",
+      "approval_reference": "docs/art/pattern-proposals/preview.html"
+    },
+    {
+      "pattern": "endotherm",
+      "asset": "public/card-patterns/endotherm.webp",
+      "opacity": 0.45,
+      "sha256": "c0981958c4ac3c25be85796cf1af89e2e16c75902cde29081ce6b0760f79cd4d",
+      "source_sha256": "b8f30e8d223d0d046fcf8b1452931b3f8cb0f5aa9215b900589f21e7a5bcd016",
+      "prompt_summary": "Snowy tundra in a blizzard, deep snow accumulation, windblown snowfall and partly buried rocks.",
+      "approval_reference": "docs/art/pattern-proposals/preview.html"
     }
   ]
 }

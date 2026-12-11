@@ -1,0 +1,59 @@
+{
+  "exportedAt": "2026-12-03T08:01:02.892Z",
+  "metrics": [
+    {
+      "slug": "oviraptor",
+      "variant": "standard",
+      "size": 24,
+      "density": 1,
+      "flavorDensity": 1,
+      "bottom": 907.6923076923076,
+      "rulesLines": 5
+    },
+    {
+      "slug": "oviraptor",
+      "variant": "full",
+      "size": 24,
+      "density": 1,
+      "flavorDensity": 1,
+      "bottom": 907.6923076923076,
+      "rulesLines": 5
+    },
+    {
+      "slug": "leedsichthys",
+      "variant": "standard",
+      "size": 24,
+      "density": 1,
+      "flavorDensity": 1,
+      "bottom": 907.6923076923076,
+      "rulesLines": 5
+    },
+    {
+      "slug": "leedsichthys",
+      "variant": "full",
+      "size": 24,
+      "density": 1,
+      "flavorDensity": 1,
+      "bottom": 907.6923076923076,
+      "rulesLines": 5
+    },
+    {
+      "slug": "gallimimus",
+      "variant": "standard",
+      "size": 26,
+      "density": 0,
+      "flavorDensity": 0,
+      "bottom": 684.5,
+      "rulesLines": 0
+    },
+    {
+      "slug": "gallimimus",
+      "variant": "full",
+      "size": 26,
+      "density": 0,
+      "flavorDensity": 0,
+      "bottom": 684.5,
+      "rulesLines": 0
+    }
+  ]
+}

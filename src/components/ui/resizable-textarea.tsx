@@ -39,7 +39,7 @@ export function ResizableTextarea({
       <textarea ref={ref} {...props} className={`${className ?? ""} resize-none`} style={height ? { height } : undefined} />
       <button
         type="button"
-        aria-label="Resize"
+        aria-label="Resize text area"
         data-resize-grip
         onPointerDown={onGripDown}
         onPointerMove={onGripMove}

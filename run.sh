@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# run.sh — start the DinoTCG site locally with Ctrl+C teardown and stale-process cleanup.
+# run.sh starts the DinoTCG site locally and cleans up its child processes on exit.
 #
 #   ./run.sh          start in dev mode (hot reload)
 #   ./run.sh prod     build, then serve the production bundle
 #   ./run.sh stop     stop whatever this script previously started (even after a hard kill)
 #
-# Process bookkeeping: every child runs in its own process group (setsid) and is
-# registered in .run/ so a fresh run always kills leftovers from a previous run,
-# and Ctrl+C (or any exit) tears down every group it owns. No orphans, no port fights.
+# Each child runs in its own process group through setsid. The process group IDs
+# live in .run/, so a new run can stop groups left by an earlier run. Ctrl+C and
+# other exits stop every group started by this script.
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,7 +19,7 @@ PORT="${PORT:-3000}"
 FRONTEND_NAME="frontend"
 BACKEND_NAME="backend"
 
-# Future backend — set its launch command here, e.g.:
+# To add a backend, set its launch command here. For example:
 #   BACKEND_CMD=(python3 backend/server.py)
 BACKEND_CMD=()
 
@@ -40,9 +40,9 @@ stop_one() { # $1 name
   if group_alive "$pgid"; then
     # Sanity: the group leader must still look like our command (guards against pid reuse).
     if [[ -n "$token" && -r "/proc/$pgid/cmdline" ]] && grep -q "$token" "/proc/$pgid/cmdline"; then
-      echo "→ stopping $name (group $pgid)"
+      echo "stopping $name (group $pgid)"
     else
-      echo "→ skipping stale $name: group $pgid no longer matches “$token”"
+      echo "skipping stale $name: group $pgid no longer matches \"$token\""
       rm -f "$pgidfile" "$tokenfile"
       return 0
     fi
@@ -52,12 +52,12 @@ stop_one() { # $1 name
       sleep 0.2
     done
     if group_alive "$pgid"; then
-      echo "→ $name not exiting, sending SIGKILL"
+      echo "$name did not exit; sending SIGKILL"
       kill -KILL -- "-$pgid" 2>/dev/null || true
       sleep 0.3
     fi
   else
-    echo "→ $name already stopped"
+    echo "$name already stopped"
   fi
   rm -f "$pgidfile" "$tokenfile"
 }
@@ -65,7 +65,7 @@ stop_one() { # $1 name
 start_one() { # $1 name, rest = command
   local name="$1"; shift
   stop_one "$name"
-  echo "→ starting $name: $*"
+  echo "starting $name: $*"
   setsid "$@" >>"$RUN_DIR/$name.log" 2>&1 &
   local pid=$!
   echo "$pid" >"$RUN_DIR/$name.pgid"
@@ -85,24 +85,17 @@ trap cleanup INT TERM HUP EXIT
 if [[ "${1:-}" == "stop" ]]; then
   stop_one "$FRONTEND_NAME"
   if [[ ${#BACKEND_CMD[@]} -gt 0 ]]; then stop_one "$BACKEND_NAME"; fi
-  echo "→ done"
+  echo "done"
   exit 0
 fi
 
-sync_schema() {
-  echo "→ synchronizing database schema…"
-  pnpm db:push
-}
-
 case "${1:-}" in
   prod)
-    sync_schema
-    echo "→ building production bundle…"
+    echo "building production bundle"
     pnpm run build
     FRONTEND_CMD=(pnpm run start -p "$PORT")
     ;;
   "" | dev)
-    sync_schema
     FRONTEND_CMD=(pnpm run dev -p "$PORT")
     ;;
   *)
@@ -114,16 +107,16 @@ esac
 start_one "$FRONTEND_NAME" "${FRONTEND_CMD[@]}"
 if [[ ${#BACKEND_CMD[@]} -gt 0 ]]; then start_one "$BACKEND_NAME" "${BACKEND_CMD[@]}"; fi
 
-echo "→ site up at http://localhost:$PORT (logs in $RUN_DIR/)"
-echo "→ press Ctrl+C to stop everything"
+echo "site up at http://localhost:$PORT (logs in $RUN_DIR/)"
+echo "press Ctrl+C to stop everything"
 
 while :; do
   if ! kill -0 -- "$(cat "$RUN_DIR/$FRONTEND_NAME.pid")" 2>/dev/null; then
-    echo "→ frontend exited; tearing down…"
+    echo "frontend exited; tearing down"
     exit 1
   fi
   if [[ ${#BACKEND_CMD[@]} -gt 0 ]] && ! kill -0 -- "$(cat "$RUN_DIR/$BACKEND_NAME.pid")" 2>/dev/null; then
-    echo "→ backend exited; tearing down…"
+    echo "backend exited; tearing down"
     exit 1
   fi
   sleep 1

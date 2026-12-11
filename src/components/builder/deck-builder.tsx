@@ -1,7 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 
+import { z } from "zod";
+import { accountEntrySchema, type AccountDeckEntry } from "@/lib/account-decks";
+import { guestShareState, snapshotFromState } from "@/lib/deck-sharing";
+import { ShareLinkButton } from "./share-link-button";
 import { CardFaceSvg, type CardFace } from "@/components/cards/card-face";
 import { CardZoomBar, useCardZoom } from "@/components/cards/card-zoom";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -9,16 +13,14 @@ import { Dropdown } from "@/components/ui/dropdown";
 import { DEFAULT_SORT, SORT_DEFAULT_DIR, SORT_KEYS, SORT_LABELS, flipDir, type SortKey } from "@/lib/card-sort";
 import { CARD_TYPES } from "@/lib/schemas";
 import {
-  COPY_LIMIT,
+  deckCopyLimit,
   DECK_SIZE,
   MAX_DECK_NAME,
   MAX_IMPORT_BYTES,
   addToDeck,
   createDeckId,
-  encodeDeck,
   exportDeckJson,
   normalizeDeckName,
-  parseDeck,
   parseImportedDeck,
   removeFromDeck,
   sanitizeFilename,
@@ -68,12 +70,11 @@ function deckTotal(state: DeckState): number {
   return Object.values(state).reduce((sum, qty) => sum + Math.max(0, qty), 0);
 }
 
-export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
+export function DeckBuilder({ cards, accountMode }: { cards: DeckCatalogCard[]; accountMode?: { initial: SavedDeck; onChange: (deck: SavedDeck) => void; onImport: (file:File)=>void; slugs: Record<string, string>; entries: AccountDeckEntry[] } }) {
   const bySlug = useMemo(() => new Map(cards.map((c) => [c.slug, c])), [cards]);
-  const knownSlugs = useMemo(() => new Set(cards.map((c) => c.slug)), [cards]);
 
-  const [library, setLibrary] = useState<DeckLibrary | null>(null);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [library, setLibrary] = useState<DeckLibrary | null>(() => accountMode ? {decks:[accountMode.initial],lastActive:accountMode.initial.id} : null);
+  const [activeId, setActiveId] = useState<string | null>(accountMode?.initial.id ?? null);
   const [unsavedDeck, setUnsavedDeck] = useState<DeckState | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [clearedWarning, setClearedWarning] = useState(false);
@@ -84,13 +85,11 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
   const [typeFilter, setTypeFilter] = useState<string>("");
   const [poolSort, setPoolSort] = useState<SortKey>(DEFAULT_SORT);
   const [poolInverted, setPoolInverted] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(Boolean(accountMode));
   const { zoom, level, zoomOut, zoomIn } = useCardZoom(ZOOM_KEY);
 
   useEffect(() => {
-    const url = new URL(window.location.href);
-    const shareCode = url.searchParams.get("d");
+    if (accountMode) return;
 
     let lib: DeckLibrary | null = null;
     let storedDeckCount = -1;
@@ -126,20 +125,20 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
       };
     }
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (document.cookie.includes(`${MARKER_KEY}=1`) && storedDeckCount <= 0) setClearedWarning(true);
 
-    if (shareCode) {
-      const linkDeck = parseDeck(shareCode);
-      setActiveId(null);
-      setUnsavedDeck(Object.keys(linkDeck).length > 0 ? linkDeck : {});
-    } else {
-      const active = lib.decks.find((d) => d.id === lib.lastActive) ?? lib.decks[0];
-      setActiveId(active.id);
-      setUnsavedDeck(null);
-    }
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    lib.decks = lib.decks.map(deck => {
+      const entries = z.array(accountEntrySchema).max(500).safeParse(deck.entries);
+      return entries.success ? { ...deck, entries: entries.data, state: guestShareState({name:deck.name,entries:entries.data}, cards) } : deck;
+    });
+    const active = lib.decks.find(d => d.id === lib.lastActive) ?? lib.decks[0];
+    setActiveId(active.id);
+    setUnsavedDeck(null);
     setLibrary(lib);
     setReady(true);
+  // Account drafts are mounted by identity; subsequent edits stay in this instance.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const activeDeck = useMemo(() => {
@@ -157,14 +156,16 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
 
   useEffect(() => {
     if (!ready || !library) return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(library));
+    if (accountMode) return;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({...library,decks:library.decks.map(deck=>({...deck,entries:snapshotFromState(deck.name,deck.state,cards,deck.entries).entries}))}));
     document.cookie = `${MARKER_KEY}=1; path=/; max-age=63072000; samesite=lax`;
-    const code = encodeDeck(activeDeck);
-    const url = new URL(window.location.href);
-    if (code) url.searchParams.set("d", code);
-    else url.searchParams.delete("d");
-    window.history.replaceState(null, "", url);
-  }, [library, activeDeck, ready]);
+  }, [library, activeDeck, ready, activeId, accountMode, cards]);
+
+  useLayoutEffect(() => {
+    if (!accountMode || !ready || !library) return;
+    const deck = library.decks.find(d => d.id === activeId);
+    if (deck) accountMode.onChange(deck);
+  }, [library, ready, activeId, accountMode]);
 
   const mutateDeck = (fn: (s: DeckState) => DeckState) => {
     if (activeId === null) {
@@ -225,7 +226,7 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
     const id = createDeckId();
     const copyName = normalizeDeckName(`Copy of ${activeDeckName}`);
     setLibrary((lib) => ({
-      decks: [...(lib ?? { decks: [], lastActive: "" }).decks, { id, name: copyName, state: { ...activeDeck }, updatedAt: Date.now() }],
+      decks: [...(lib ?? { decks: [], lastActive: "" }).decks, { id, name: copyName, state: { ...activeDeck }, entries: shareDeck.entries, updatedAt: Date.now() }],
       lastActive: id,
     }));
     setActiveId(id);
@@ -257,7 +258,7 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
   };
 
   const exportDeck = () => {
-    const json = exportDeckJson(activeDeckName, activeDeck);
+    const json = exportDeckJson(activeDeckName, activeDeck, snapshotFromState(activeDeckName, activeDeck, cards, library?.decks.find(d=>d.id===activeId)?.entries).entries);
     const blob = new Blob([json], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -277,6 +278,7 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
       setImportError(parsed.error);
       return;
     }
+    if (parsed.deck.entries) parsed.deck.state = guestShareState({name:parsed.deck.name,entries:parsed.deck.entries},cards);
     setImportError("");
     setLibrary((lib) => ({ decks: [...(lib ?? { decks: [], lastActive: "" }).decks, parsed.deck], lastActive: parsed.deck.id }));
     setActiveId(parsed.deck.id);
@@ -287,12 +289,14 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
   const onDropFile = (e: React.DragEvent) => {
     e.preventDefault();
     setDragOver(false);
-    void importFile(e.dataTransfer.files?.[0]);
+    const file=e.dataTransfer.files?.[0];
+    if (accountMode) { if(file)accountMode.onImport(file);return; }
+    void importFile(file);
   };
 
   const effDir = poolInverted ? flipDir(SORT_DEFAULT_DIR[poolSort]) : SORT_DEFAULT_DIR[poolSort];
 
-  const validation = useMemo(() => validateDeck(activeDeck, knownSlugs), [activeDeck, knownSlugs]);
+  const validation = useMemo(() => validateDeck(activeDeck, bySlug), [activeDeck, bySlug]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -335,15 +339,9 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
       .sort((a, b) => a.card.name.localeCompare(b.card.name));
   }, [activeDeck, bySlug]);
 
-  const copyLink = async () => {
-    const url = new URL(window.location.href);
-    const code = encodeDeck(activeDeck);
-    if (code) url.searchParams.set("d", code);
-    else url.searchParams.delete("d");
-    await navigator.clipboard.writeText(url.toString());
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
+  const shareCards = accountMode ? cards.map(card=>({...card,slug:accountMode.slugs[card.slug] ?? card.slug})) : cards;
+  const shareDeck = snapshotFromState(activeDeckName, activeDeck, shareCards, accountMode?.entries ?? library?.decks.find(d => d.id === activeId)?.entries);
+  const missingRows = shareDeck.entries.filter(entry => !entry.cardId || !cards.some(card => card.id === entry.cardId));
 
   const status = validation.errors.length > 0 ? "invalid" : validation.total === DECK_SIZE ? "legal" : "unfinished";
 
@@ -407,7 +405,7 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
             </div>
           )}
 
-          <div className="relative mb-3">
+          {!accountMode && <div className="relative mb-3">
             <Dropdown
               open={menuOpen}
               onOpenChange={setMenuOpen}
@@ -416,6 +414,7 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
               title="Saved decks"
               options={(library?.decks ?? []).map((d) => ({
                 value: d.id,
+                searchText: normalizeDeckName(d.name),
                 label: (
                   <span className="flex w-full items-center justify-between gap-2">
                     <span className="truncate">{normalizeDeckName(d.name)}</span>
@@ -439,12 +438,12 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
                       New deck
                     </button>
                   </div>
-                  <p className="px-2 pb-1 text-[10px] text-faint">Import: drop a deck file on this panel</p>
+                  <p className="px-2 pb-1 text-[10px] text-faint">Drop a deck file here to import it.</p>
                 </div>
               }
             />
             {importError && <p className="mt-1 text-xs text-danger">{importError}</p>}
-          </div>
+          </div>}
 
           <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-faint">Name</p>
           <input
@@ -456,7 +455,7 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
             className={`${inputCls} mb-3`}
           />
 
-          <div className="mb-3 flex gap-1.5">
+          {!accountMode && <div className="mb-3 flex gap-1.5">
             <button
               type="button"
               onClick={duplicateDeck}
@@ -478,7 +477,7 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
             >
               Export
             </button>
-          </div>
+          </div>}
 
           <div className="mb-3 flex items-center justify-between">
             <span
@@ -490,7 +489,7 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
                     : "bg-danger/15 text-danger"
               }`}
             >
-              {ready ? `${validation.total}/${DECK_SIZE}` : "…"}
+              {ready ? `${validation.total}/${DECK_SIZE}` : "Loading"}
             </span>
           </div>
 
@@ -504,8 +503,8 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
           {ready && validation.errors.length === 0 && (
             <p className="mb-3 text-xs text-faint">
               {validation.total === DECK_SIZE
-                ? "Legal decklist — exactly 60 cards, no more than 4 of any card."
-                : `Add ${DECK_SIZE - validation.total} more card${DECK_SIZE - validation.total === 1 ? "" : "s"} to reach 60.`}
+                ? "Legal decklist."
+                : `Add ${DECK_SIZE - validation.total} more card${DECK_SIZE - validation.total === 1 ? "" : "s"}.`}
             </p>
           )}
 
@@ -517,8 +516,9 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
                 <li key={r.slug} className="flex items-center gap-2 text-sm">
                   <span className="w-6 shrink-0 text-right text-mute">{r.qty}</span>
                   <button
-                    onClick={() => mutateDeck((s) => addToDeck(s, r.slug))}
-                    disabled={r.qty >= COPY_LIMIT}
+                    type="button"
+                    onClick={() => mutateDeck((s) => addToDeck(s, r.card))}
+                    disabled={r.qty >= deckCopyLimit(r.card.cardType)}
                     aria-label={`Increase ${r.card.name}`}
                     className="text-faint hover:text-ink disabled:opacity-30"
                   >
@@ -526,6 +526,7 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
                   </button>
                   <span className="min-w-0 flex-1 truncate text-ink">{r.card.name}</span>
                   <button
+                    type="button"
                     onClick={() => mutateDeck((s) => removeFromDeck(s, r.slug))}
                     aria-label={`Remove ${r.card.name}`}
                     className="text-faint hover:text-danger"
@@ -541,7 +542,7 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
             <div className="mt-4 space-y-3 border-t border-line pt-4">
               <div>
                 <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-faint">
-                  Card types · {stats.unique} unique
+                  Card types, {stats.unique} unique cards
                 </p>
                 <ul className="space-y-1">
                   {CARD_TYPES.map((t) => {
@@ -583,28 +584,16 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
             </div>
           )}
 
-          <button
-            onClick={copyLink}
-            className="mt-4 w-full rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-ink hover:bg-white"
-          >
-            {copied ? "Link copied" : "Copy share link"}
-          </button>
-          <p className="mt-2 text-center text-[10px] text-faint">
-            {activeId === null
-              ? "This deck came from a share link. Edit it to save it here."
-              : "The URL is this deck's share link. Cards the designer changed or hid are removed from the deck on load."}
-          </p>
-          <p className="mt-1 text-center text-[10px] text-faint">
-            Decks are stored in your browser, and clearing cookies or site data deletes them. Export a copy or keep the
-            share link.
-          </p>
+          {!accountMode && missingRows.map(entry => <div key={entry.cardId ?? entry.slug} className="my-2 flex justify-between gap-2 text-sm"><span>{entry.qty} × {entry.name} · Unavailable</span><button type="button" aria-label={`Remove ${entry.name}`} onClick={()=>mutateDeck(state=>removeFromDeck(state, Object.hasOwn(state, entry.slug) ? entry.slug : entry.cardId ? `card-${entry.cardId}` : `missing-${entry.slug}`))}>−</button></div>)}
+          <ShareLinkButton deck={shareDeck} />
         </div>
       </div>
       <div>
         <div className="mb-3 flex items-center gap-3">
           <input
             className={inputCls}
-            placeholder="Search the pool…"
+            placeholder="Search cards by name or rules text"
+            aria-label="Search cards by name or rules text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -624,6 +613,7 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
               onClick={() => setPoolInverted((v) => !v)}
               aria-label="Reverse sort direction"
               data-tip="Reverse sort direction"
+              data-tip-align="end"
               className="shrink-0 rounded-md border border-line bg-field px-2.5 py-1.5 text-sm text-mute hover:bg-panel-hi hover:text-ink"
             >
               {effDir === "asc" ? "↓" : "↑"}
@@ -655,16 +645,17 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
         <ul className={`grid ${level.cols}`}>
           {filtered.map((c) => {
             const qty = activeDeck[c.slug] ?? 0;
-            const atLimit = qty >= COPY_LIMIT;
+            const limit = deckCopyLimit(c.cardType);
+            const atLimit = qty >= limit;
             return (
               <li key={c.slug}>
                 <div className="group">
                   <button
                     type="button"
-                    onClick={() => mutateDeck((s) => addToDeck(s, c.slug))}
+                    onClick={() => mutateDeck((s) => addToDeck(s, c))}
                     aria-label={`Add ${c.name}`}
                     aria-disabled={atLimit}
-                    data-tip={atLimit ? `${c.name} — 4 copies max` : `Add ${c.name}`}
+                    data-tip={atLimit ? `${c.name}, max ${limit} ${limit === 1 ? "copy" : "copies"}` : `Add ${c.name}`}
                     className={`relative block w-full overflow-hidden rounded-md border bg-panel transition ${
                       atLimit ? "border-line opacity-50" : "border-line hover:border-line-strong"
                     }`}
@@ -695,7 +686,9 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
               </li>
             );
           })}
-          {filtered.length === 0 && <p className="py-8 text-center text-sm text-mute">No cards match.</p>}
+          {filtered.length === 0 && (
+            <li className="list-none py-8 text-center text-sm text-mute">No cards match.</li>
+          )}
         </ul>
       </div>
 
@@ -703,7 +696,7 @@ export function DeckBuilder({ cards }: { cards: DeckCatalogCard[] }) {
         open={confirm === "delete"}
         title="Delete deck"
         message={
-          <>Delete <span className="font-semibold text-ink">{activeDeckName === "Untitled deck" ? "this deck" : `“${activeDeckName}”`}</span>? This can't be undone.</>
+          <>Delete <span className="font-semibold text-ink">{activeDeckName === "Untitled deck" ? "this deck" : `"${activeDeckName}"`}</span>? This cannot be undone.</>
         }
         onCancel={() => setConfirm(null)}
         onConfirm={() => {

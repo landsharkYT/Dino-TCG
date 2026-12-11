@@ -1,0 +1,110 @@
+[
+  {
+    "family": "Abelisaurid",
+    "title": "Spectrovenator ragei",
+    "sourceUrl": "https://www.phylopic.org/images/3309252a-62db-4d73-9265-5e3a3527639b",
+    "creator": "Tasman Dixon",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "svgUrl": "https://images.phylopic.org/images/3309252a-62db-4d73-9265-5e3a3527639b/vector.svg",
+    "sha256": "c1b8896f83230fd02cd15a77a1c19286dd3adb17817a782e2e3ffe8c6383343a",
+    "verification": "exact-sha256",
+    "vectorUrl": "https://images.phylopic.org/images/3309252a-62db-4d73-9265-5e3a3527639b/vector.svg"
+  },
+  {
+    "family": "Ankylosaurid",
+    "title": "Euoplocephalus tutus",
+    "sourceUrl": "https://www.phylopic.org/images/5b062105-b6a2-4405-bd75-3d0399102b9a",
+    "creator": "Andrew A. Farke",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "svgUrl": "https://images.phylopic.org/images/5b062105-b6a2-4405-bd75-3d0399102b9a/vector.svg",
+    "sha256": "dce9f413d6e37e92ac6ec0105e9062d02610460932e82cac40e4eea939541889",
+    "verification": "exact-sha256",
+    "vectorUrl": "https://images.phylopic.org/images/5b062105-b6a2-4405-bd75-3d0399102b9a/vector.svg"
+  },
+  {
+    "family": "Iguanodontid",
+    "title": "Iguanodon bernissartensis",
+    "sourceUrl": "https://www.phylopic.org/images/32c6591b-e7c8-4cc4-8f7b-be70776d7299",
+    "creator": "Jaime Headden",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "svgUrl": "https://images.phylopic.org/images/32c6591b-e7c8-4cc4-8f7b-be70776d7299/vector.svg",
+    "sha256": "bbc653f6ff520d97f9b077db397fe4047b6d4576ba372bd56da85c6a6db469fe",
+    "verification": "exact-sha256",
+    "vectorUrl": "https://images.phylopic.org/images/32c6591b-e7c8-4cc4-8f7b-be70776d7299/vector.svg"
+  },
+  {
+    "family": "Ornithomimid",
+    "title": "Gallimimus bullatus",
+    "sourceUrl": "https://www.phylopic.org/images/38a46979-091e-427d-9ebc-712305e87475",
+    "creator": "Scott Hartman",
+    "license": "CC BY-NC-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+    "svgUrl": "https://images.phylopic.org/images/38a46979-091e-427d-9ebc-712305e87475/vector.svg",
+    "sha256": "3dcbc1bb2186e50ac3dbb833b17ca5b2515049b6b06d4c256e7a1c9e76c73844",
+    "verification": "exact-sha256",
+    "vectorUrl": "https://images.phylopic.org/images/38a46979-091e-427d-9ebc-712305e87475/vector.svg"
+  },
+  {
+    "family": "Sauropoda",
+    "title": "Euhelopus zdanskyi",
+    "sourceUrl": "https://www.phylopic.org/images/2d448563-aede-4a54-a061-7382551214dd",
+    "creator": "DiBgd (modified by T. Michael Keesey)",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "svgUrl": "https://images.phylopic.org/images/2d448563-aede-4a54-a061-7382551214dd/vector.svg",
+    "sha256": "178b1f19bcabd73cc8bb9d6e68b414233bcaebf12df303aa6540bc6fdb075f46",
+    "verification": "exact-sha256",
+    "vectorUrl": "https://images.phylopic.org/images/2d448563-aede-4a54-a061-7382551214dd/vector.svg"
+  },
+  {
+    "family": "Spinosaurid",
+    "title": "Spinosaurus aegyptiacus",
+    "sourceUrl": "https://www.phylopic.org/images/447ec1df-31e1-4ccf-ad55-51c45d28b910",
+    "creator": "Alessio Ciaffi",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "svgUrl": "https://images.phylopic.org/images/447ec1df-31e1-4ccf-ad55-51c45d28b910/vector.svg",
+    "sha256": "b1960275ed55d609fbf4e51ddafec703f503d5b5de4d0cb2c2c4d038783a5731",
+    "verification": "exact-sha256",
+    "vectorUrl": "https://images.phylopic.org/images/447ec1df-31e1-4ccf-ad55-51c45d28b910/vector.svg"
+  },
+  {
+    "family": "Stegosaurid",
+    "title": "Stegosaurus",
+    "sourceUrl": "https://www.phylopic.org/images/173f44e3-2db7-4c98-b41f-6ab58093a145/stegosaurus",
+    "creator": "Andrew A. Farke",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "svgUrl": "https://images.phylopic.org/images/173f44e3-2db7-4c98-b41f-6ab58093a145/vector.svg",
+    "sha256": "3001db6f7f7b2ecf502dea54a9ff7e42401c1a7f8a985d461ed335e6a848d58f",
+    "verification": "exact-sha256",
+    "vectorUrl": "https://images.phylopic.org/images/173f44e3-2db7-4c98-b41f-6ab58093a145/vector.svg"
+  },
+  {
+    "family": "Therizinosaurid",
+    "title": "Segnosaurus galbinensis",
+    "sourceUrl": "https://www.phylopic.org/images/0f195f49-b914-4e91-a2c8-709de3a9b996",
+    "creator": "FunkMonk",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "svgUrl": "https://images.phylopic.org/images/0f195f49-b914-4e91-a2c8-709de3a9b996/vector.svg",
+    "sha256": "fd15eeb959351c884bc93e555e03d058321d21ae55af1ae7cea2074a57f170af",
+    "verification": "exact-sha256",
+    "vectorUrl": "https://images.phylopic.org/images/0f195f49-b914-4e91-a2c8-709de3a9b996/vector.svg"
+  },
+  {
+    "family": "Tyrannosaurid",
+    "title": "Tyrannosaurus rex",
+    "sourceUrl": "https://www.phylopic.org/images/2f3643d3-5645-4476-95c4-04352fca4ff6",
+    "creator": "Emily Willoughby",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "svgUrl": "https://images.phylopic.org/images/2f3643d3-5645-4476-95c4-04352fca4ff6/vector.svg",
+    "sha256": "999c2a7dbfdf5ffad3b72d3e3731e4404668e37ba3f0d836537a532a6456c3a2",
+    "verification": "exact-sha256",
+    "vectorUrl": "https://images.phylopic.org/images/2f3643d3-5645-4476-95c4-04352fca4ff6/vector.svg"
+  }
+]

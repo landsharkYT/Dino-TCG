@@ -1,5 +1,11 @@
+import { z } from "zod";
+import { accountEntrySchema, type AccountDeckEntry } from "./account-decks";
 export const DECK_SIZE = 60;
-export const COPY_LIMIT = 4;
+type DeckCard = { slug: string; name: string; cardType: string };
+
+export function deckCopyLimit(cardType: string): number {
+  return cardType === "dinosaur" ? 4 : 1;
+}
 
 export type DeckEntry = { slug: string; qty: number };
 
@@ -10,6 +16,7 @@ export type SavedDeck = {
   name: string;
   state: DeckState;
   updatedAt: number;
+  entries?: AccountDeckEntry[];
 };
 
 export type DeckLibrary = {
@@ -39,7 +46,8 @@ export function sanitizeFilename(name: string): string {
   return cleaned || "deck";
 }
 
-export function exportDeckJson(name: string, state: DeckState): string {
+export function exportDeckJson(name: string, state: DeckState, entries?: AccountDeckEntry[]): string {
+  if (entries) return JSON.stringify({ type: DECK_EXPORT_MARKER, version: 2, name: normalizeDeckName(name), entries });
   return JSON.stringify({
     type: DECK_EXPORT_MARKER,
     version: 1,
@@ -61,6 +69,11 @@ export function parseImportedDeck(raw: string):
   if (typeof data !== "object" || data === null) return { ok: false, error: "Not a deck file." };
   const obj = data as Record<string, unknown>;
   if (obj.type !== DECK_EXPORT_MARKER) return { ok: false, error: "Not a deck file." };
+  if (obj.version === 2) {
+    const parsed = z.object({name:z.string().max(40),entries:z.array(accountEntrySchema).max(500)}).safeParse(obj);
+    if (!parsed.success) return {ok:false,error:"Not a deck file."};
+    return {ok:true,deck:{id:createDeckId(),name:normalizeDeckName(parsed.data.name),state:Object.fromEntries(parsed.data.entries.map(e=>[e.cardId ? `card-${e.cardId}` : `missing-${e.slug}`,e.qty])),entries:parsed.data.entries,updatedAt:Date.now()}};
+  }
   if (obj.version !== 1) return { ok: false, error: "Unsupported deck file version." };
   if (typeof obj.name !== "string" || typeof obj.deck !== "string") {
     return { ok: false, error: "Deck file is missing data." };
@@ -91,28 +104,39 @@ export function parseDeck(code: string | undefined | null): DeckState {
   for (const part of code.split(",")) {
     const [slug, qtyStr] = part.split(":");
     const qty = Number(qtyStr);
-    if (slug && Number.isInteger(qty) && qty > 0 && qty <= COPY_LIMIT) {
+    if (slug && Number.isSafeInteger(qty) && qty > 0) {
       state[slug] = qty;
     }
   }
   return state;
 }
 
-export function validateDeck(state: DeckState, knownSlugs: Set<string>): DeckValidation {
+export function validateDeck(state: DeckState, catalog: ReadonlyMap<string, DeckCard>): DeckValidation {
   const errors: string[] = [];
   let total = 0;
   for (const [slug, qty] of Object.entries(state)) {
+    if (!Number.isSafeInteger(qty) || qty < 0) {
+      errors.push(`"${slug}" has an invalid quantity`);
+      continue;
+    }
     if (qty <= 0) continue;
     total += qty;
-    if (!knownSlugs.has(slug)) errors.push(`"${slug}" is no longer a public card`);
-    if (qty > COPY_LIMIT) errors.push(`You can include at most ${COPY_LIMIT} copies of a card`);
+    const card = catalog.get(slug);
+    if (!card) {
+      errors.push(`"${slug}" is no longer a public card`);
+      continue;
+    }
+    const limit = deckCopyLimit(card.cardType);
+    if (qty > limit) errors.push(`${card.name}: maximum ${limit} ${limit === 1 ? "copy" : "copies"}`);
   }
+  if (total > DECK_SIZE) errors.push(`Decks cannot exceed ${DECK_SIZE} cards`);
   return { total, errors, complete: total === DECK_SIZE };
 }
 
-export function addToDeck(state: DeckState, slug: string): DeckState {
+export function addToDeck(state: DeckState, card: Pick<DeckCard, "slug" | "cardType">): DeckState {
+  const { slug } = card;
   const qty = state[slug] ?? 0;
-  if (qty >= COPY_LIMIT) return state;
+  if (qty >= deckCopyLimit(card.cardType)) return state;
   return { ...state, [slug]: qty + 1 };
 }
 

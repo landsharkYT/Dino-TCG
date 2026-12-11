@@ -1,8 +1,11 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
+
 import { useEffect, useRef, useState } from "react";
 
-import { clearArt, setArtUrl, uploadArt } from "@/db/actions";
+import type { DraftArtwork } from "@/lib/editor-draft";
+import { setArtUrl, uploadArt } from "@/db/actions";
 
 export type CropBox = { x: number; y: number; w: number; h: number };
 
@@ -20,23 +23,33 @@ function clamp(v: number, min: number, max: number) {
 }
 
 export function CropUploader({
-  slug,
+  sessionId,
+  resetToken,
   artUrl,
   crop,
-  onChange,
+  onPreview,
+  onCommit,
+  onMetadata,
+  onBusyChange,
   artWindow,
 }: {
-  slug: string | null;
+  sessionId: string;
+  resetToken: number;
   artUrl: string | null;
   crop: CropBox | null;
-  onChange: (artUrl: string | null, crop: CropBox | null, size: { w: number; h: number } | null) => void;
+  onPreview: (art: DraftArtwork | null) => void;
+  onCommit: (art: DraftArtwork, label: string) => void;
+  onMetadata: (art: DraftArtwork) => void;
+  onBusyChange: (busy: boolean) => void;
   artWindow: { w: number; h: number };
 }) {
   const [busy, setBusy] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [urlDraft, setUrlDraft] = useState("");
-  const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
+  const [imageInfo, setImageInfo] = useState<{ url: string | null; size: { w: number; h: number } } | null>(null);
+  const nat = imageInfo?.url === artUrl ? imageInfo?.size ?? null : null;
+  const pending = useRef<DraftArtwork | null>(null);
   const [hover, setHover] = useState<"move" | "nw" | "ne" | "sw" | "se" | null>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -139,18 +152,22 @@ export function CropUploader({
 
   const commit = (b: PxBox) => {
     if (!nat) return;
-    onChange(artUrl, pxToCrop(b), nat);
+    pending.current = { url: artUrl, crop: pxToCrop(b), size: nat };
+    onPreview(pending.current);
   };
 
   const cancelDrag = () => {
     const d = drag.current;
     if (!d) return;
     drag.current = null;
-    if (d.active) commit(d.committed);
+    pending.current = null;
+    onPreview(null);
   };
 
   const cancelDragRef = useRef<() => void>(() => {});
-  cancelDragRef.current = cancelDrag;
+  useEffect(() => {
+    cancelDragRef.current = cancelDrag;
+  });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -160,12 +177,14 @@ export function CropUploader({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  useEffect(() => { drag.current = null; pending.current = null; }, [resetToken, artUrl]);
+
   const recordSize = () => {
     const img = imgRef.current;
     if (!img || !img.complete || img.naturalWidth === 0) return;
     const s = { w: img.naturalWidth, h: img.naturalHeight };
-    setNat(s);
-    onChange(artUrl, crop ?? containMax(s.w, s.h), s);
+    setImageInfo({ url: artUrl, size: s });
+    onMetadata({ url: artUrl, crop: crop ?? containMax(s.w, s.h), size: s });
   };
 
   useEffect(() => {
@@ -264,39 +283,40 @@ export function CropUploader({
   };
 
   const endDrag = () => {
-    drag.current = null;
+    if (pending.current) onCommit(pending.current, "Reframe artwork");
+    drag.current = null; pending.current = null;
   };
 
-  const onFile = async (file: File | undefined) => {
-    if (!file) return;
+  const prepare = async (load: () => ReturnType<typeof uploadArt>, label: string) => {
     setBusy(true);
+    onBusyChange(true);
     setError(null);
+    try {
+      const result = await load();
+      if (!result.ok) { setError(result.error); return; }
+      onCommit({ url: result.artUrl ?? null, crop: null, size: null }, label);
+    } catch {
+      setError("Could not load this artwork. Please try again.");
+    } finally {
+      setBusy(false);
+      onBusyChange(false);
+    }
+  };
+
+  const onFile = (file: File | undefined) => {
+    if (!file) return;
     const fd = new FormData();
     fd.append("file", file);
-    const result = await uploadArt(slug, fd);
-    setBusy(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    onChange(result.artUrl ?? null, null, nat);
+    return prepare(() => uploadArt(sessionId, fd), "Replace artwork");
   };
 
-  const onUrl = async () => {
+  const onUrl = () => {
     const url = urlDraft.trim();
     if (!/^https?:\/\//i.test(url)) {
-      setError("Enter an http(s) image URL");
+      setError("Enter an image URL starting with http:// or https://");
       return;
     }
-    setBusy(true);
-    setError(null);
-    const result = await setArtUrl(slug, url);
-    setBusy(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    onChange(url, null, nat);
+    return prepare(() => setArtUrl(url), "Use artwork URL");
   };
 
   const fitted = artUrl && nat ? fitBox(crop ?? containMax(nat.w, nat.h)) : null;
@@ -337,15 +357,12 @@ export function CropUploader({
                 : "border-line bg-panel-hi text-ink hover:bg-panel-hi"
           }`}
         >
-          {busy ? "Uploading…" : artUrl ? "Drop to replace art" : "Drop art here"}
+          {busy ? "Uploading…" : artUrl ? "Drop to replace artwork" : "Drop artwork here"}
         </div>
         {artUrl && (
           <button
             type="button"
-            onClick={async () => {
-              await clearArt(slug ?? "__none__");
-              onChange(null, null, null);
-            }}
+            onClick={() => onCommit({ url: null, crop: null, size: null }, "Remove artwork")}
             className="rounded-md border border-line px-3 py-1.5 text-sm text-ink hover:bg-panel-hi"
           >
             Remove art
@@ -354,15 +371,16 @@ export function CropUploader({
         {artUrl && (
           <button
             type="button"
-            onClick={() => onChange(artUrl, nat ? containMax(nat.w, nat.h) : null, nat)}
+            onClick={() => onCommit({ url: artUrl, crop: nat ? containMax(nat.w, nat.h) : null, size: nat }, "Reset crop")}
             className="rounded-md border border-line px-3 py-1.5 text-sm text-ink hover:bg-panel-hi"
           >
-            Full frame
+            Reset crop
           </button>
         )}
       </div>
       <div className="mt-2 flex items-center gap-2">
         <input
+          data-editor-transient
           type="url"
           value={urlDraft}
           onChange={(e) => setUrlDraft(e.target.value)}
@@ -372,7 +390,7 @@ export function CropUploader({
               void onUrl();
             }
           }}
-          placeholder="…or paste an image URL (https://…)"
+          placeholder="Paste an image URL"
           className="w-full rounded-md border border-line bg-panel-hi px-3 py-1.5 text-sm text-ink placeholder:text-mute"
         />
         <button
@@ -387,7 +405,7 @@ export function CropUploader({
       {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
       {artUrl && (
         <div className="mt-3">
-          <p className="mb-1 text-xs text-mute">Drag outside to reframe, corners to trim, inside to move</p>
+          <p className="mb-1 text-xs text-mute">Drag outside the frame to reframe. Drag a corner to crop. Drag inside to move.</p>
           <div
             ref={surfaceRef}
             style={{
@@ -401,13 +419,13 @@ export function CropUploader({
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={endDrag}
-            onPointerCancel={endDrag}
+            onPointerCancel={cancelDrag}
             onPointerLeave={() => setHover(null)}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               ref={imgRef}
-              src={artUrl}
+              src={withBasePath(artUrl)}
               alt=""
               className="absolute inset-0 h-full w-full object-cover"
               draggable={false}

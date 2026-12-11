@@ -12,9 +12,8 @@ const dirtyFile = () => {
 };
 
 /**
- * Dirty state lives in a disk sentinel. Next.js bundles server actions and
- * route handlers separately, so an in-memory flag would exist in two module
- * instances; the sentinel also survives process restarts.
+ * Store the dirty flag on disk. Next.js can load server actions and route
+ * handlers in separate module instances, and the file survives restarts.
  */
 function isDirty(): boolean {
   return existsSync(dirtyFile());
@@ -23,7 +22,7 @@ function isDirty(): boolean {
 let timer: NodeJS.Timeout | null = null;
 let initialized = false;
 
-/** Called by every designer mutation; schedules the debounced auto-checkpoint. */
+/** Mark a designer change and schedule the debounced automatic checkpoint. */
 export function markBackupDirty(): void {
   initBackupRuntime();
   mkdirSync(join(process.env.BACKUP_DIR ?? join(process.cwd(), ".data", "backups")), { recursive: true });
@@ -46,7 +45,7 @@ export type CheckpointResult =
   | { ok: true; written: boolean; name?: string; cards: number; reason: string }
   | { ok: false; error: string };
 
-/** Manual Save checkpoint (or auto): writes only when content changed. */
+/** Write a manual or automatic checkpoint only when content changed. */
 export async function saveCheckpoint(reason: string): Promise<CheckpointResult> {
   if (reason !== "auto" && !isDirty()) {
     return { ok: false, error: "no_changes" };
@@ -61,7 +60,7 @@ export async function saveCheckpoint(reason: string): Promise<CheckpointResult> 
   }
 }
 
-/** Startup maintenance: prune retention tiers once per process. */
+/** Prune old checkpoints once when the server process starts. */
 export function initBackupRuntime(): void {
   if (initialized) return;
   initialized = true;

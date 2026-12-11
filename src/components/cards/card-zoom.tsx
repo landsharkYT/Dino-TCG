@@ -1,37 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 export const ZOOM_LEVELS = [
-  { label: "100%", cols: "grid-cols-3 gap-3 sm:grid-cols-4 xl:grid-cols-5" },
-  { label: "125%", cols: "grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4" },
-  { label: "175%", cols: "grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" },
-  { label: "250%", cols: "grid-cols-1 gap-3 sm:grid-cols-2" },
+  { label: "100%", name: "Small", minWidth: 180, cols: "grid-cols-3 gap-3 sm:grid-cols-4 xl:grid-cols-5" },
+  { label: "125%", name: "Medium", minWidth: 230, cols: "grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4" },
+  { label: "175%", name: "Large", minWidth: 290, cols: "grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" },
+  { label: "250%", name: "Extra large", minWidth: 360, cols: "grid-cols-1 gap-3 sm:grid-cols-2" },
 ];
 
+function subscribeZoom(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener("dinotcg-card-size", onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener("dinotcg-card-size", onChange);
+  };
+}
+
 export function useCardZoom(storageKey: string, initial = 2) {
-  const [zoom, setZoom] = useState(initial);
-
-  useEffect(() => {
-    const raw = localStorage.getItem(storageKey);
-    if (raw != null) {
-      const savedZoom = Number(raw);
-      if (Number.isInteger(savedZoom) && savedZoom >= 0 && savedZoom < ZOOM_LEVELS.length) {
-        setZoom(savedZoom);
-      }
-    }
-  }, [storageKey]);
-
-  useEffect(() => {
-    localStorage.setItem(storageKey, String(zoom));
-  }, [zoom, storageKey]);
-
+  const raw = useSyncExternalStore(subscribeZoom, () => localStorage.getItem(storageKey), () => null);
+  const saved = raw === null ? initial : Number(raw);
+  const zoom = Number.isInteger(saved) && saved >= 0 && saved < ZOOM_LEVELS.length ? saved : initial;
+  function change(delta: number) {
+    localStorage.setItem(storageKey, String(Math.min(ZOOM_LEVELS.length - 1, Math.max(0, zoom + delta))));
+    window.dispatchEvent(new Event("dinotcg-card-size"));
+  }
   return {
     zoom,
-    setZoom,
     level: ZOOM_LEVELS[zoom],
-    zoomOut: () => setZoom((z) => Math.max(0, z - 1)),
-    zoomIn: () => setZoom((z) => Math.min(ZOOM_LEVELS.length - 1, z + 1)),
+    zoomOut: () => change(-1),
+    zoomIn: () => change(1),
   };
 }
 
@@ -40,15 +39,18 @@ export function CardZoomBar({
   level,
   onOut,
   onIn,
+  densityNames = false,
 }: {
   label: string;
   level: number;
   onOut: () => void;
   onIn: () => void;
+  densityNames?: boolean;
 }) {
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="flex items-center gap-1">
+        {densityNames && <span className="mr-1 text-xs text-mute">{label}</span>}
         <button
           type="button"
           onClick={onOut}
@@ -58,7 +60,7 @@ export function CardZoomBar({
         >
           −
         </button>
-        <span className="w-12 text-center text-xs font-semibold text-ink">{ZOOM_LEVELS[level].label}</span>
+        <span className={`${densityNames ? "w-20" : "w-12"} text-center text-xs font-semibold text-ink`}>{densityNames ? ZOOM_LEVELS[level].name : ZOOM_LEVELS[level].label}</span>
         <button
           type="button"
           onClick={onIn}
@@ -69,7 +71,7 @@ export function CardZoomBar({
           +
         </button>
       </div>
-      <span className="text-[10px] uppercase tracking-wider text-faint">{label}</span>
+      {!densityNames && <span className="text-[10px] uppercase tracking-wider text-faint">{label}</span>}
     </div>
   );
 }

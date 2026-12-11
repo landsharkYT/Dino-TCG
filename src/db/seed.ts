@@ -3,7 +3,11 @@ import "dotenv/config";
 import { count } from "drizzle-orm";
 
 import { db } from "./client";
+import { fixFamilyNames } from "./fix-family-names";
+import { SPECIES_FAMILY_NAMES } from "../lib/species-families";
 import { cards, features, speciesFamilies } from "./schema";
+import { OFFICIAL_FEATURES, applyOfficialFeature } from "../lib/official-features";
+import { syncRulesKeywords } from "./sync-rules-keywords";
 
 const slugify = (name: string) =>
   name
@@ -16,196 +20,33 @@ type FeatureSeed = {
   slug: string;
   name: string;
   kind: "keyword" | "trait" | "both";
-  group?: "diet" | "thermoregulation";
+  group?: "diet" | "thermoregulation" | null;
   behaviorText: string | null;
   valueSupported: boolean;
   aliases: string[];
 };
 
-const keyword = (
-  name: string,
-  behaviorText: string,
-  extra: Partial<FeatureSeed> = {},
-): FeatureSeed => ({
-  slug: slugify(name),
-  name,
-  kind: "keyword",
-  group: undefined,
-  behaviorText,
-  valueSupported: false,
-  aliases: [],
-  ...extra,
-});
-
-const trait = (
-  name: string,
-  extra: Partial<FeatureSeed> = {},
-): FeatureSeed => ({
-  slug: slugify(name),
-  name,
-  kind: "trait",
-  group: undefined,
-  behaviorText: null,
-  valueSupported: false,
-  aliases: [],
-  ...extra,
-});
-
-/**
- * Feature catalog from Official Dino TCG rules §21 + traits (kind "trait").
- * Note: Double Strike's official text contains a duplicated Stampede sentence;
- * the seam is cleaned here per CONTEXT.md open questions.
- */
 const featureCatalog: FeatureSeed[] = [
-  keyword("Apex", "This dinosaur cannot be blocked by dinosaurs with a lower Size."),
-  keyword(
-    "Aquatic Ambush",
-    "If this dinosaur migrates from Wetlands into another biome, its first attack gains Puncture.",
-  ),
-  keyword(
-    "Bone Collector",
-    "This dinosaur gets +1 DEF for every 2 cards currently in your Tarpits, up to +5 DEF.",
-  ),
-  keyword(
-    "Camo",
-    "This dinosaur cannot be targeted by enemy Instants or Adaptations until it attacks or blocks for the first time. Once it attacks or blocks, it permanently loses Camo.",
-  ),
-  keyword(
-    "Corrosive Spit",
-    "When this dinosaur attacks or is attacked, destroy all Adaptations attached to the opposing dinosaur before damage is calculated.",
-  ),
-  keyword("Crush", "Damages an enemy dinosaur's DEF within the current turn when attacking."),
-  keyword(
-    "Death Throes",
-    "When this dinosaur is sent to the Tarpits by an attack, it deals damage equal to its base ATK to the attacker.",
-  ),
-  keyword("Decompose", "When this card is sent to the Tarpits, generate 1 Biomass for the current turn."),
-  keyword("Devastate", "When this dinosaur attacks, you may destroy target Phenomenon."),
-  keyword(
-    "Double Biomass",
-    "If this card is placed into the Biomass Row, place it face-up. It produces 2 Biomass when tapped.",
-  ),
-  keyword(
-    "Double Strike",
-    "This dinosaur deals its attack damage in two separate hits. Split its ATK as evenly as possible. If the ATK is odd, the first hit rounds up and the second hit rounds down. If the first hit defeats the blocker and this dinosaur also has Stampede, the second hit can continue to the defending player.",
-  ),
-  keyword(
-    "Ectotherm",
-    "This dinosaur cannot attack in cold biomes. While in a hot biome, it gets +2 ATK.",
-    { kind: "both", group: "thermoregulation", aliases: ["Cold Blooded"] },
-  ),
-  keyword(
-    "Endotherm",
-    "This dinosaur ignores negative weather conditions.",
-    { kind: "both", group: "thermoregulation", aliases: ["Insulated"] },
-  ),
-  keyword(
-    "Fearsome",
-    "This dinosaur cannot be blocked unless two or more dinosaurs block it. Use the Multiple Blockers rules when this happens.",
-  ),
-  keyword("Feeder", "At the beginning of your first Main Phase, if this dinosaur is untapped, gain 1 Biomass."),
-  keyword("Frenzied", "This dinosaur must attack every turn if able."),
-  keyword(
-    "Gorge",
-    "When this dinosaur sends an enemy dinosaur to the Tarpits, heal this dinosaur for 2 HP.",
-  ),
-  keyword(
-    "Grappler",
-    "When this dinosaur attacks or blocks, you may tap an enemy dinosaur that is at least 2 Sizes smaller. That dinosaur cannot attack, block, or use active skills for the rest of the turn. Tapping a dinosaur already attacking or blocking does not remove it from combat unless an effect specifically says otherwise.",
-  ),
-  keyword("Haste", "This dinosaur can attack during the turn it enters the board."),
-  keyword("Herd", "This dinosaur gets +1 DEF for each other dinosaur you control with Herd."),
-  keyword(
-    "Hunter",
-    "When this dinosaur attacks, its controller may choose an eligible opposing dinosaur in the same biome to block it.",
-  ),
-  keyword("Immune", "This dinosaur is immune to Poison."),
-  keyword(
-    "Intimidate",
-    "When this dinosaur enters the board, target enemy dinosaur with a lower Size cannot block this turn.",
-  ),
-  keyword("Keen Eyes", "This dinosaur can target dinosaurs with Camo."),
-  keyword("Nesting", "During your Upkeep, create one Hatchling token."),
-  keyword(
-    "Pack Animal",
-    "This dinosaur gets +1 ATK for each other non-token dinosaur you control with Pack Animal that shares its Species.",
-  ),
-  keyword(
-    "Poisonous",
-    "This dinosaur gives the listed number of Poison Counters to attacking Omnivore or Carnivore dinosaurs as specified by the card.",
-    { valueSupported: true },
-  ),
-  keyword("Prowler", "This card can be played at any time, including during an opponent's turn."),
-  keyword("Puncture", "This dinosaur ignores the enemy dinosaur's DEF when dealing damage."),
-  keyword("Reach", "This dinosaur can block Flying dinosaurs.", {
-    aliases: ["Anti-Air"],
+  ...OFFICIAL_FEATURES.map((feature): FeatureSeed => {
+    const names = feature.label.replace(/ X$/, "").split(" / ");
+    const thermal = feature.slug === "ectotherm" || feature.slug === "endotherm";
+    return {
+      slug: feature.slug,
+      name: names[0],
+      kind: thermal ? "both" : ["aquatic", "flying"].includes(feature.slug) ? "trait" : "keyword",
+      group: thermal ? "thermoregulation" : null,
+      behaviorText: feature.behaviorText,
+      valueSupported: feature.valueSupported,
+      aliases: names.slice(1),
+    };
   }),
-  keyword(
-    "Regeneration",
-    "If this dinosaur's HP would be reduced to 0, you may immediately pay 2 Biomass. If you do, remove all damage from it, tap it, and keep it on the board. Regeneration can only be used once per turn and does not remove the dinosaur from combat.",
-  ),
-  keyword("Scavenge", "Once per turn, you may exile a card from your Tarpits to heal this dinosaur to full HP."),
-  keyword("Spiked", "When an opposing dinosaur attacks this dinosaur, the attacker takes 2 damage."),
-  keyword(
-    "Stampede",
-    "If this dinosaur deals more combat damage to a blocker than is needed to reduce that blocker to 0 HP, deal the excess damage to the defending player.",
-  ),
-  keyword(
-    "Swallow Whole",
-    "When this dinosaur enters the board, send target enemy dinosaur with Size 2 or less directly to the Tarpits.",
-  ),
-  keyword(
-    "Symbiosis",
-    "When this dinosaur enters the board, choose a dinosaur with Size 3 or greater. Heal that dinosaur for 3 HP immediately. During each of your future Upkeep Phases, heal that dinosaur for 3 HP.",
-  ),
-  keyword(
-    "Territorial",
-    "This dinosaur gets +2 ATK and +1 DEF while it is the only dinosaur in its current biome.",
-  ),
-  keyword(
-    "Thick Hide",
-    "Prevent effects that trigger specifically because this dinosaur was dealt combat damage.",
-  ),
-  keyword(
-    "Unearthed",
-    "This card can be played directly from the Tarpits. Its Biomass Cost is increased by 2 when played this way.",
-  ),
-  keyword(
-    "Venomous",
-    "This card places the listed number of Poison Counters on target dinosaurs as specified by the card.",
-    { valueSupported: true },
-  ),
-  trait("Carnivore", { group: "diet" }),
-  trait("Herbivore", { group: "diet" }),
-  trait("Omnivore", { group: "diet" }),
-  trait("Flying"),
-  trait("Aquatic"),
-  trait("Amphibious", {
-    behaviorText:
-      "Ignores the Wetlands Aquatic blocking restriction and may attack or block Aquatic dinosaurs normally.",
-  }),
+  ...["Carnivore", "Herbivore", "Omnivore"].map((name): FeatureSeed => ({
+    slug: slugify(name), name, kind: "trait", group: "diet",
+    behaviorText: null, valueSupported: false, aliases: [],
+  })),
 ];
 
-const FAMILIES = [
-  "Tyrannosaurid",
-  "Spinosaurid",
-  "Ornithomimid",
-  "Therizinosaurid",
-  "Abelisaurid",
-  "Iguanodontid",
-  "Stegosorid",
-  "Ankylosaurid",
-  "Sauropoda",
-  "Ceratopsid",
-  "Dromeasaur",
-  "Pachycephasaurid",
-  "Hadrosaurid",
-  "Pterosaur",
-  "Mosasaur",
-  "Plesiosaur",
-  "Ichtyosaur",
-  "Crocodilian",
-];
+const FAMILIES = SPECIES_FAMILY_NAMES;
 
 type CardSeed = {
   slug: string;
@@ -420,7 +261,9 @@ const cardPool: CardSeed[] = [
 ];
 
 async function main() {
-  const featuresResult = await db.insert(features).values(featureCatalog).onConflictDoNothing();
+  await fixFamilyNames();
+  const featuresResult = await db.insert(features).values(featureCatalog.map(applyOfficialFeature)).onConflictDoNothing();
+  await syncRulesKeywords();
   const familiesResult = await db
     .insert(speciesFamilies)
     .values(FAMILIES.map((name) => ({ name })))

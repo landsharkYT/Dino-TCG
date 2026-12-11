@@ -1,0 +1,10 @@
+{
+  "checkId": "dino-deck-sharing-readonly",
+  "results": [
+    "Versioned snapshot preview retains unavailable selection and quantity under configured route prefix.",
+    "Clipboard rejection exposes selectable full share link.",
+    "Malformed link shows explicit error.",
+    "Legacy link opens without saving a deck."
+  ],
+  "serverWrites": false
+}

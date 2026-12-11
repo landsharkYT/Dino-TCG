@@ -66,11 +66,12 @@ export function FeatureForm() {
           <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-mute">
-          Kind
+          Feature type
           <Dropdown
+            ariaLabel="Feature type"
             value={kind}
             onChange={(v) => setKind(v as never)}
-            options={FEATURE_KINDS.map((k) => ({ value: k, label: k }))}
+            options={FEATURE_KINDS.map((k) => ({ value: k, label: k[0].toUpperCase() + k.slice(1) }))}
             triggerClassName={inputCls}
           />
         </label>
@@ -79,6 +80,7 @@ export function FeatureForm() {
         <label className="flex flex-col gap-1 text-xs font-medium text-mute">
           Exclusivity group
           <Dropdown
+            ariaLabel="Exclusivity group"
             value={group}
             onChange={setGroup}
             options={[

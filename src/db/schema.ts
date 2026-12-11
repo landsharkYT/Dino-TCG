@@ -1,5 +1,6 @@
 import {
   boolean,
+  check,
   integer,
   jsonb,
   pgEnum,
@@ -10,7 +11,9 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { BulkCardsInput, BulkCardsSuccess } from "@/lib/bulk-cards";
 import type { CardPattern } from "@/lib/card-patterns";
+import { sql } from "drizzle-orm";
 
 export const cardTypeEnum = pgEnum("card_type", [
   "dinosaur",
@@ -42,7 +45,7 @@ export const createdAt = (name = "created_at") =>
 export const updatedAt = (name = "updated_at") =>
   timestamp(name, { withTimezone: true }).defaultNow().notNull();
 
-/** Feature catalog: every keyword and trait in one self-service dictionary. */
+/** Feature catalog: every keyword and trait in one editable dictionary. */
 export const features = pgTable(
   "features",
   {
@@ -85,16 +88,24 @@ export const species = pgTable(
   (t) => [uniqueIndex("species_name_idx").on(t.name)],
 );
 
-export const users = pgTable(
-  "users",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    username: text("username").notNull().unique(),
-    passwordHash: text("password_hash").notNull(),
-    createdAt: createdAt(),
-  },
-  (t) => [uniqueIndex("users_username_idx").on(t.username)],
-);
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  username: text("username").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: createdAt(),
+}, t => [uniqueIndex("users_username_idx").on(t.username)]);
+
+export const userColorPreferences = pgTable("user_color_preferences", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  colors: text("colors").array().notNull().default([]),
+}, (table) => [check("recent_colors_limit", sql`cardinality(${table.colors}) <= 6`)]);
+
+export const editorArtSessions = pgTable("editor_art_sessions", {
+  id: uuid("id").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  urls: text("urls").array().notNull().default([]),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
 
 /** Base card data shared by every card type. */
 export const cards = pgTable(
@@ -181,3 +192,11 @@ export type CardVersion = typeof cardVersions.$inferSelect;
 export type Species = typeof species.$inferSelect;
 export type SpeciesFamily = typeof speciesFamilies.$inferSelect;
 export type User = typeof users.$inferSelect;
+
+export const cardBulkOperations = pgTable("card_bulk_operations", {
+  id: uuid("id").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  request: jsonb("request").$type<BulkCardsInput>().notNull(),
+  result: jsonb("result").$type<BulkCardsSuccess>(),
+  createdAt: createdAt(),
+});

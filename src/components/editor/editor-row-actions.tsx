@@ -1,5 +1,7 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
+
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
@@ -25,7 +27,7 @@ export function EditorRowActions({ slug, name }: { slug: string; name: string })
       router.refresh();
       if (result.ok) {
         const url = new URL(window.location.href);
-        if (url.pathname === `/editor/${slug}`) router.push("/editor");
+        if (url.pathname === withBasePath(`/editor/${slug}`)) router.push("/editor");
       }
     });
   };
@@ -37,6 +39,7 @@ export function EditorRowActions({ slug, name }: { slug: string; name: string })
         onClick={onDuplicate}
         disabled={pending}
         data-tip={`Duplicate ${name}`}
+        data-tip-align="end"
         aria-label={`Duplicate ${name}`}
         className="rounded border border-line px-2 py-1 text-xs text-mute hover:bg-white/5 hover:text-ink disabled:opacity-30"
       >
@@ -47,6 +50,7 @@ export function EditorRowActions({ slug, name }: { slug: string; name: string })
         onClick={() => setConfirming(true)}
         disabled={pending}
         data-tip={`Delete ${name}`}
+        data-tip-align="end"
         aria-label={`Delete ${name}`}
         className="rounded border border-line px-2 py-1 text-xs text-mute hover:bg-red-950/40 hover:text-red-300 disabled:opacity-30"
       >
@@ -57,7 +61,7 @@ export function EditorRowActions({ slug, name }: { slug: string; name: string })
         title="Delete card"
         message={
           <>
-            Delete <span className="font-semibold text-ink">“{name}”</span>? This can't be undone.
+            Delete <span className="font-semibold text-ink">&quot;{name}&quot;</span>? This can&apos;t be undone.
           </>
         }
         onCancel={() => setConfirming(false)}

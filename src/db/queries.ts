@@ -1,14 +1,17 @@
+import { buildCardWhere, type CardFilters } from "./catalog-filter-query";
+export type { CardFilters } from "./catalog-filter-query";
+import { DEFAULT_PAGE_SIZE, catalogPage } from "@/lib/catalog-pagination";
+import { canonicalTribe, displayTribe } from "@/lib/card-tribes";
+import { applyOfficialFeature, getOfficialFeature } from "@/lib/official-features";
+import { cardRevision } from "./card-revision";
 import {
   and,
   asc,
   count,
   desc,
   eq,
-  gte,
   inArray,
-  lte,
   ne,
-  or,
   sql,
   type SQL,
 } from "drizzle-orm";
@@ -24,70 +27,6 @@ import {
   species,
   speciesFamilies,
 } from "./schema";
-
-export type CardFilters = {
-  q?: string;
-  cardType?: string;
-  costMin?: number;
-  costMax?: number;
-  sizeMin?: number;
-  sizeMax?: number;
-  featureSlugs?: string[];
-  familySlug?: string;
-};
-
-const PAGE_SIZE = 24;
-
-function buildCardWhere(f: CardFilters) {
-  const conditions = [ne(cards.status, "draft")];
-
-  if (f.q) {
-    const qPattern = `%${f.q.toLowerCase()}%`;
-    const matches = [
-      sql`lower(${cards.name}) ilike ${qPattern}`,
-      sql`lower(${cards.rulesText}) ilike ${qPattern}`,
-      sql`lower(${cards.flavorText}) ilike ${qPattern}`,
-    ].filter((c): c is SQL => c !== undefined);
-    const combined = or(...matches);
-    if (combined) conditions.push(combined);
-  }
-
-  if (f.cardType) conditions.push(eq(cards.cardType, f.cardType as never));
-  if (f.costMin !== undefined) conditions.push(sql`${cards.biomassCost} >= ${f.costMin}`);
-  if (f.costMax !== undefined) conditions.push(sql`${cards.biomassCost} <= ${f.costMax}`);
-
-  if (f.sizeMin !== undefined || f.sizeMax !== undefined) {
-    const sizeConds: SQL[] = [];
-    if (f.sizeMin !== undefined) sizeConds.push(gte(dinosaurCards.size, f.sizeMin));
-    if (f.sizeMax !== undefined) sizeConds.push(lte(dinosaurCards.size, f.sizeMax));
-    const withSize = db
-      .select({ cardId: dinosaurCards.cardId })
-      .from(dinosaurCards)
-      .where(and(...sizeConds));
-    conditions.push(inArray(cards.id, withSize));
-  }
-
-  if (f.featureSlugs?.length) {
-    const withFeature = db
-      .select({ cardId: cardFeatures.cardId })
-      .from(cardFeatures)
-      .innerJoin(features, eq(cardFeatures.featureId, features.id))
-      .where(inArray(features.slug, f.featureSlugs));
-    conditions.push(inArray(cards.id, withFeature));
-  }
-
-  if (f.familySlug) {
-    const withFamily = db
-      .select({ cardId: dinosaurCards.cardId })
-      .from(dinosaurCards)
-      .innerJoin(species, eq(dinosaurCards.speciesId, species.id))
-      .innerJoin(speciesFamilies, eq(species.speciesFamilyId, speciesFamilies.id))
-      .where(sql`lower(${speciesFamilies.name}) = ${f.familySlug}`);
-    conditions.push(inArray(cards.id, withFamily));
-  }
-
-  return and(...conditions);
-}
 
 export type CardListItem = {
   card: {
@@ -120,6 +59,7 @@ export type CardListItem = {
     kind: string;
     group: string | null;
     value: number | null;
+    behaviorText: string | null;
   }[];
 };
 
@@ -144,26 +84,19 @@ const orderFor = (sort: string, dir: "asc" | "desc"): SQL => {
 
 export async function searchCards(
   f: CardFilters,
-  opts: { sort?: string; dir?: "asc" | "desc"; page?: number } = {},
+  opts: { sort?: string; dir?: "asc" | "desc"; page?: number; pageSize?: number } = {},
 ): Promise<{ items: CardListItem[]; total: number; page: number; pages: number }> {
-  const page = Math.max(1, opts.page ?? 1);
+  const pageSize = opts.pageSize ?? DEFAULT_PAGE_SIZE;
   const sort = opts.sort ?? "name";
   const where = buildCardWhere(f);
 
-  const [rows, [{ total }]] = await Promise.all([
-    db
-      .select()
-      .from(cards)
-      .where(where)
-      .orderBy(orderFor(sort, opts.dir ?? "asc"))
-      .limit(PAGE_SIZE)
-      .offset((page - 1) * PAGE_SIZE),
-    db.select({ total: count(cards.id) }).from(cards).where(where),
-  ]);
-
-  if (rows.length === 0) {
-    return { items: [], total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
-  }
+  const [{ total }] = await db.select({ total: count(cards.id) }).from(cards).where(where);
+  const { page, pages, offset } = catalogPage(total, opts.page ?? 1, pageSize);
+  if (total === 0) return { items: [], total, page, pages };
+  const rows = await db.select().from(cards).where(where)
+    .orderBy(orderFor(sort, opts.dir ?? "asc"), asc(cards.id))
+    .limit(pageSize).offset(offset);
+  if (rows.length === 0) return { items: [], total, page, pages };
 
   const cardIds = rows.map((c) => c.id);
 
@@ -190,6 +123,7 @@ export async function searchCards(
         kind: features.kind,
         group: features.group,
         value: cardFeatures.value,
+        behaviorText: features.behaviorText,
       })
       .from(cardFeatures)
       .innerJoin(features, eq(cardFeatures.featureId, features.id))
@@ -200,7 +134,7 @@ export async function searchCards(
   const featuresByCard = new Map<string, CardListItem["features"]>();
   for (const f of featureRows) {
     const list = featuresByCard.get(f.cardId) ?? [];
-    list.push({ slug: f.slug, name: f.name, kind: f.kind, group: f.group, value: f.value });
+    list.push(applyOfficialFeature(f));
     featuresByCard.set(f.cardId, list);
   }
 
@@ -230,14 +164,14 @@ export async function searchCards(
             def: d.def,
             size: d.size,
             speciesName: d.speciesName,
-            familyName: d.familyName,
+            familyName: displayTribe(d.familyName),
           }
         : undefined,
       features: featuresByCard.get(c.id) ?? [],
     };
   });
 
-  return { items, total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+  return { items, total, page, pages };
 }
 
 export async function getCardBySlug(slug: string): Promise<CardListItem | null> {
@@ -273,6 +207,7 @@ export async function getCardBySlug(slug: string): Promise<CardListItem | null> 
         kind: features.kind,
         group: features.group,
         value: cardFeatures.value,
+        behaviorText: features.behaviorText,
       })
       .from(cardFeatures)
       .innerJoin(features, eq(cardFeatures.featureId, features.id))
@@ -304,15 +239,16 @@ export async function getCardBySlug(slug: string): Promise<CardListItem | null> 
           def: d.def,
           size: d.size,
           speciesName: d.speciesName,
-          familyName: d.familyName,
+          familyName: displayTribe(d.familyName),
         }
       : undefined,
-    features: featureRows.map((f) => ({
+    features: featureRows.map((f) => applyOfficialFeature({
       slug: f.slug,
       name: f.name,
       kind: f.kind,
       group: f.group,
       value: f.value,
+      behaviorText: f.behaviorText,
     })),
   };
 }
@@ -349,6 +285,7 @@ export type CardEditDTO = {
     slug: string;
     name: string;
     kind: string;
+    group: string | null;
     valueSupported: boolean;
     value: number | null;
   }[];
@@ -377,6 +314,7 @@ export async function getCardForEdit(slug: string): Promise<CardEditDTO | null> 
         slug: features.slug,
         name: features.name,
         kind: features.kind,
+        group: features.group,
         valueSupported: features.valueSupported,
         value: cardFeatures.value,
       })
@@ -428,14 +366,15 @@ export async function getCardForEdit(slug: string): Promise<CardEditDTO | null> 
             speciesId: dino.speciesId,
             speciesName: speciesRow.speciesName,
             familyId: speciesRow.familyId,
-            familyName: speciesRow.familyName,
+            familyName: displayTribe(speciesRow.familyName),
           }
         : null,
-    features: featureRows.map((f) => ({
+    features: featureRows.map((f) => applyOfficialFeature({
       featureId: f.featureId,
       slug: f.slug,
       name: f.name,
       kind: f.kind,
+      group: f.group,
       valueSupported: f.valueSupported,
       value: f.value,
     })),
@@ -445,16 +384,34 @@ export async function getCardForEdit(slug: string): Promise<CardEditDTO | null> 
 export async function getEditorCatalog() {
   const rows = await db
     .select({
+      id: cards.id,
+      revision: cardRevision,
       slug: cards.slug,
       name: cards.name,
       cardType: cards.cardType,
       status: cards.status,
       biomassCost: cards.biomassCost,
+      familyName: speciesFamilies.name,
       updatedAt: cards.updatedAt,
     })
     .from(cards)
+    .leftJoin(dinosaurCards, and(eq(dinosaurCards.cardId, cards.id), eq(cards.cardType, "dinosaur")))
+    .leftJoin(species, eq(dinosaurCards.speciesId, species.id))
+    .leftJoin(speciesFamilies, eq(species.speciesFamilyId, speciesFamilies.id))
     .orderBy(asc(cards.name));
-  return rows;
+  return rows.map(row => ({ ...row, familyName: row.familyName === null ? null : displayTribe(row.familyName) }));
+}
+
+export async function getArtworkCitations({ includeDrafts }: { includeDrafts: boolean }) {
+  return db.select({
+    slug: cards.slug,
+    name: cards.name,
+    artist: cards.artist,
+    artUrl: cards.artUrl,
+    status: cards.status,
+  }).from(cards)
+    .where(includeDrafts ? undefined : ne(cards.status, "draft"))
+    .orderBy(asc(cards.name), asc(cards.slug));
 }
 
 export async function getCardVersions(slug: string) {
@@ -478,7 +435,7 @@ export async function getEditOptions() {
     db.select().from(features).orderBy(asc(features.name)),
     db.select().from(speciesFamilies).orderBy(asc(speciesFamilies.name)),
   ]);
-  return { features: featureRows, families: familyRows };
+  return { features: featureRows.map(applyOfficialFeature), families: familyRows.filter(row => canonicalTribe(row.name)).map(row => ({ ...row, name: displayTribe(row.name) })).sort((a, b) => a.name.localeCompare(b.name)) };
 }
 
 export async function getCatalogStats() {
@@ -495,15 +452,17 @@ export async function getCatalogStats() {
 export async function getFilterOptions() {
   const [featureRows, familyRows] = await Promise.all([
     db
-      .select({ slug: features.slug, name: features.name, kind: features.kind })
+      .select({ slug: features.slug, name: features.name, kind: features.kind, aliases: features.aliases })
       .from(features)
       .orderBy(asc(features.name)),
     db.select({ slug: sql<string>`lower(${speciesFamilies.name})`, name: speciesFamilies.name }).from(speciesFamilies).orderBy(asc(speciesFamilies.name)),
   ]);
-  return { features: featureRows, families: familyRows };
+  const families = familyRows.filter(row => canonicalTribe(row.name)).map(row => ({ slug: displayTribe(row.name).toLowerCase(), name: displayTribe(row.name) }));
+  return { features: featureRows.map(feature => ({ ...feature, aliases: [...feature.aliases, ...(getOfficialFeature(feature.slug)?.label.replace(/ X$/, "").split(" / ") ?? [])] })), families: [...new Map(families.map(row => [row.slug, row])).values()].sort((a, b) => a.name.localeCompare(b.name)) };
 }
 
 export type DeckCatalogCard = {
+  id: string;
   slug: string;
   name: string;
   biomassCost: number;
@@ -523,14 +482,6 @@ export type DeckCatalogCard = {
 
 
 /** Distinct art URLs currently referenced by cards (for the orphan sweep). */
-export async function getReferencedArtUrls(): Promise<string[]> {
-  const rows = await db
-    .select({ artUrl: cards.artUrl })
-    .from(cards)
-    .where(sql`${cards.artUrl} is not null`);
-  return [...new Set(rows.map((r) => r.artUrl as string))];
-}
-
 export async function getDeckCatalog(): Promise<DeckCatalogCard[]> {
   const rows = await db
     .select()
@@ -563,21 +514,23 @@ export async function getDeckCatalog(): Promise<DeckCatalogCard[]> {
         kind: features.kind,
         group: features.group,
         value: cardFeatures.value,
+        behaviorText: features.behaviorText,
       })
       .from(cardFeatures)
       .innerJoin(features, eq(cardFeatures.featureId, features.id))
       .where(inArray(cardFeatures.cardId, cardIds)),
   ]);
 
-  const dinoByCard = new Map(dinoRows.map((d) => [d.cardId, d]));
+  const dinoByCard = new Map(dinoRows.map((d) => [d.cardId, { ...d, familyName: displayTribe(d.familyName) }]));
   const featuresByCard = new Map<string, CardListItem["features"]>();
   for (const f of featureRows) {
     const list = featuresByCard.get(f.cardId) ?? [];
-    list.push({ slug: f.slug, name: f.name, kind: f.kind, group: f.group, value: f.value });
+    list.push(applyOfficialFeature(f));
     featuresByCard.set(f.cardId, list);
   }
 
   return rows.map((c) => ({
+    id: c.id,
     slug: c.slug,
     name: c.name,
     biomassCost: c.biomassCost,

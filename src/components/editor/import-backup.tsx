@@ -1,5 +1,7 @@
 "use client";
 
+import { withBasePath } from "@/lib/base-path";
+
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -13,6 +15,7 @@ type DiffRow = {
 type DiffReport = {
   schemaVersion: number;
   exportedAt: string;
+  tribeConversions: { species: string; old: string; next: string }[];
   summary: {
     cards: { add: number; update: number; skip: number };
     features: { add: number; update: number; skip: number };
@@ -38,7 +41,7 @@ const actionBadge: Record<string, string> = {
 const actionLabel: Record<string, string> = {
   add: "Add",
   update: "Update",
-  skip: "Skip (newer locally)",
+  skip: "Keep local copy",
 };
 
 const truncate = (v: string, n = 80) => (v.length > n ? v.slice(0, n) + "…" : v);
@@ -64,13 +67,13 @@ export default function ImportBackup() {
   const loadCheckpoints = async () => {
     if (checkpoints) return;
     try {
-      const res = await fetch("/api/backup/list");
+      const res = await fetch(withBasePath("/api/backup/list"));
       const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.error ?? "Could not list checkpoints");
+      if (!res.ok || !data.ok) throw new Error(data.error ?? "Couldn't load checkpoints");
       setCheckpoints(data.checkpoints);
     } catch (e) {
       setCheckpoints([]);
-      setError(e instanceof Error ? e.message : "Could not list checkpoints");
+      setError(e instanceof Error ? e.message : "Couldn't load checkpoints");
     }
   };
 
@@ -82,13 +85,13 @@ export default function ImportBackup() {
     const body = new FormData();
     body.append("checkpoint", name);
     try {
-      const res = await fetch("/api/import/backup/diff", { method: "POST", body });
+      const res = await fetch(withBasePath("/api/import/backup/diff"), { method: "POST", body });
       const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.error ?? "Could not read the checkpoint");
+      if (!res.ok || !data.ok) throw new Error(data.error ?? "Couldn't read the checkpoint");
       setReport(data.report);
       setPhase("review");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not read the checkpoint");
+      setError(e instanceof Error ? e.message : "Couldn't read the checkpoint");
       setPhase("error");
     }
   };
@@ -103,13 +106,13 @@ export default function ImportBackup() {
     const body = new FormData();
     body.append("file", file);
     try {
-      const res = await fetch("/api/import/backup/diff", { method: "POST", body });
+      const res = await fetch(withBasePath("/api/import/backup/diff"), { method: "POST", body });
       const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.error ?? "Could not read the backup file");
+      if (!res.ok || !data.ok) throw new Error(data.error ?? "Couldn't read the backup file");
       setReport(data.report);
       setPhase("review");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not read the backup file");
+      setError(e instanceof Error ? e.message : "Couldn't read the backup file");
       setPhase("error");
     }
   };
@@ -123,12 +126,13 @@ export default function ImportBackup() {
     if (file) body.append("file", file);
     else body.append("checkpoint", checkpointRef.current!);
     try {
-      const res = await fetch("/api/import/backup/apply", { method: "POST", body });
+      const res = await fetch(withBasePath("/api/import/backup/apply"), { method: "POST", body });
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error ?? "Import failed");
       const c = data.counts;
+      const imported = c.add + c.update;
       setApplied(
-        `Imported: ${c.add + c.update} cards written (${c.add} new, ${c.update} updated, ${c.skip} skipped) · ${c.features} features · ${c.species} species · ${c.families} families`,
+        `Imported ${imported} ${imported === 1 ? "record" : "records"}. ${c.add} added, ${c.update} updated, ${c.skip} skipped.`,
       );
       setPhase("done");
       router.refresh();
@@ -209,26 +213,26 @@ export default function ImportBackup() {
                     >
                       <p className="text-sm font-medium text-ink">Drop a backup file here</p>
                       <p className="text-xs text-mute">
-                        A full backup exported from another machine (carries the complete version history).
+                        A full backup from another machine, including its version history.
                       </p>
                     </div>
                   </div>
 
                   <div>
-                    <h3 className="mb-2 text-sm font-medium text-ink">Server checkpoints</h3>
+                    <h3 className="mb-2 text-sm font-medium text-ink">Saved checkpoints</h3>
                     {checkpoints === null ? (
                       <p className="text-sm text-mute">Loading…</p>
                     ) : checkpoints.length === 0 ? (
-                      <p className="text-sm text-mute">No checkpoints yet. Save one with the button next to New card.</p>
+                      <p className="text-sm text-mute">No checkpoints yet. Use Save checkpoint next to New card.</p>
                     ) : (
                       <ul className="divide-y divide-line rounded-md border border-line">
                         {checkpoints.map((cp) => (
                           <li key={cp.name} className="flex items-center justify-between gap-3 px-3 py-2">
                             <div className="min-w-0">
                               <p className="truncate text-sm text-ink">
-                                {new Date(cp.createdAt).toLocaleString()} ·{" "}
+                                {new Date(cp.createdAt).toLocaleString()}{" "}
                                 <span className="text-mute">
-                                  {cp.reason === "manual" ? "manual" : "auto"} · {cp.size} KB
+                                  ({cp.reason === "manual" ? "manual" : "automatic"}, {cp.size} KB)
                                 </span>
                               </p>
                             </div>
@@ -251,25 +255,35 @@ export default function ImportBackup() {
 
               {phase === "review" && report && (
                 <>
+                  {report.tribeConversions.length > 0 && (
+                    <div className="mb-4 rounded-md border border-line p-3 text-sm">
+                      <p className="font-medium">Legacy classifications will be converted to tribes.</p>
+                      <p className="mt-1 text-xs text-mute">Historical card snapshots retain their original contents. Newer local species records are kept.</p>
+                      <ul className="mt-2 space-y-1 text-xs">
+                        {report.tribeConversions.map(change => <li key={change.species}>{change.species}: {change.old} → {change.next}</li>)}
+                      </ul>
+                    </div>
+                  )}
                   <div className="mb-3 rounded-md border border-amber-900/60 bg-amber-900/30 px-3 py-2 text-sm text-amber-200">
-                    This backup will write <b>{touched}</b> rows (cards, features, species, families). Rows
-                    marked skip are newer in this database and stay untouched. Nothing is deleted.
+                    This backup will change <b>{touched}</b> records across cards, features, species, and tribes.
+                    Local copies are kept when their saved date is the same or newer. Cards missing from this
+                    backup stay in the database.
                   </div>
 
                   <div className="mb-4 grid grid-cols-2 gap-2 text-xs">
                     <div className="rounded-md border border-line bg-panel-hi px-3 py-2">
-                      Cards: <b>{sum!.cards.add}</b> new · <b>{sum!.cards.update}</b> updated ·{" "}
+                      Cards: <b>{sum!.cards.add}</b> new, <b>{sum!.cards.update}</b> updated,{" "}
                       <b>{sum!.cards.skip}</b> skipped
                     </div>
                     <div className="rounded-md border border-line bg-panel-hi px-3 py-2">
-                      Features: <b>{sum!.features.add}</b> new · <b>{sum!.features.update}</b> updated ·{" "}
+                      Features: <b>{sum!.features.add}</b> new, <b>{sum!.features.update}</b> updated,{" "}
                       <b>{sum!.features.skip}</b> skipped
                     </div>
                     <div className="rounded-md border border-line bg-panel-hi px-3 py-2">
-                      Species: <b>{sum!.species.add}</b> new · <b>{sum!.species.update}</b> updated
+                      Species: <b>{sum!.species.add}</b> new, <b>{sum!.species.update}</b> updated
                     </div>
                     <div className="rounded-md border border-line bg-panel-hi px-3 py-2">
-                      Families: <b>{sum!.families.add}</b> new · <b>{sum!.families.update}</b> updated
+                      Tribes: <b>{sum!.families.add}</b> new, <b>{sum!.families.update}</b> updated
                     </div>
                   </div>
 
@@ -304,7 +318,7 @@ export default function ImportBackup() {
                                 </ul>
                               ) : (
                                 <span className="opacity-60">
-                                  {c.action === "update" ? "timestamps only" : "—"}
+                                  {c.action === "update" ? "only timestamps changed" : "No field changes"}
                                 </span>
                               )}
                             </td>
@@ -330,7 +344,7 @@ export default function ImportBackup() {
                         .join(", ") || "none"}
                     </p>
                     <p>
-                      <b className="text-ink">Families:</b>{" "}
+                      <b className="text-ink">Tribes:</b>{" "}
                       {report.families
                         .filter((f) => f.action !== "skip")
                         .map((f) => `${f.name} (${actionLabel[f.action]})`)
@@ -375,7 +389,7 @@ export default function ImportBackup() {
                     onClick={confirm}
                     className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-ink hover:bg-white"
                   >
-                    Import {touched} rows
+                    Import {touched} {touched === 1 ? "record" : "records"}
                   </button>
                 </>
               )}

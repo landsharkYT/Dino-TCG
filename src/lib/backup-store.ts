@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { join } from "node:path";
 import { gzipSync, gunzipSync } from "node:zlib";
 
-import type { BackupPayload } from "@/lib/backup";
+import { parseBackup, type BackupPayload } from "@/lib/backup";
 
 export type CheckpointMeta = {
   name: string;
@@ -25,7 +25,7 @@ function parseStamp(name: string): Date | null {
   return Number.isNaN(t.getTime()) ? null : t;
 }
 
-/** Future remote mirror (R2 bucket or git); a no-op until configured. */
+/** Reserved for an optional R2 or Git mirror. It does nothing until configured. */
 export const backupMirror = {
   sync: async (_payload: BackupPayload, _name: string): Promise<void> => {},
 };
@@ -59,7 +59,7 @@ export function readCheckpoint(name: string): BackupPayload {
     throw new Error("Unknown checkpoint");
   }
   const text = gunzipSync(readFileSync(file)).toString("utf-8");
-  return JSON.parse(text) as BackupPayload;
+  return parseBackup(text);
 }
 
 export function writeCheckpoint(payload: BackupPayload, reason: string): string {
@@ -72,7 +72,7 @@ export function writeCheckpoint(payload: BackupPayload, reason: string): string 
   return name;
 }
 
-/** Retention tiers: everything for 90 days, then one per week, then one per month. */
+/** Keep all checkpoints for 90 days, then one per week and one per month. */
 export function pruneCheckpoints(now = new Date()): number {
   const metas = listCheckpoints().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   const keep = new Set<string>();

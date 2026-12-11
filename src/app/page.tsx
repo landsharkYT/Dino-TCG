@@ -18,8 +18,7 @@ export default async function Home() {
     <div className="mx-auto max-w-2xl py-16 text-center">
       <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">Dino TCG</h1>
       <p className="mt-4 text-lg text-mute">
-        A strategy card game of four shared biomes, persistent damage, and the changing environment. Browse the
-        public card database below.
+        A cool, lane-based strategy TCG.
       </p>
 
       <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -30,13 +29,13 @@ export default async function Home() {
           </div>
         ))}
       </div>
-      <p className="mt-2 text-xs text-faint">{stats.total} playable cards in the database</p>
+      <p className="mt-2 text-xs text-faint">{stats.total} cards in database</p>
 
       <Link
         href="/cards"
         className="mt-10 inline-block rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-ink hover:bg-white"
       >
-        Browse the card database
+        Browse
       </Link>
     </div>
   );

@@ -1,0 +1,21 @@
+{
+  "name": "Acrocanthosaurus",
+  "biomassCost": 7,
+  "cardColor": "#5a0da1",
+  "cardPattern": "carnivore",
+  "artCrop": {
+    "h": 0.8220083796273007,
+    "w": 1,
+    "x": 0,
+    "y": 0.016972133093931342
+  },
+  "rulesText": "Whenever this dinosaur attacks an enemy with higher HP than itself, it deals +2 damage",
+  "flavorText": "One could almost fool me for a spino with its ridged spine",
+  "dinosaur": {
+    "hp": 8,
+    "atk": 6,
+    "def": 1,
+    "size": 7,
+    "species": "Acrocanthosaurus atokensis"
+  }
+}

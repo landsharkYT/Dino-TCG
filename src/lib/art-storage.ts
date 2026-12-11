@@ -63,10 +63,9 @@ async function getR2(): Promise<{
 }
 
 /**
- * Art storage adapter.
- * - local: blobs on the Pi disk under `.data/art`, served via the /art/[file] route.
- * - r2: blobs in a Cloudflare R2 bucket; links point at R2_PUBLIC_URL when set,
- *   otherwise the /art/[file] route streams from R2 so the app works with a private bucket.
+ * Store art in `.data/art` on the Pi, or in a Cloudflare R2 bucket.
+ * Local files are served by `/art/[file]`. R2 links use `R2_PUBLIC_URL` when
+ * it is set. Otherwise `/art/[file]` streams the object from the private bucket.
  */
 export async function storeArt(buffer: Buffer, ext: string): Promise<string> {
   const key = `${randomUUID()}${ext}`;
@@ -112,17 +111,18 @@ export function deleteArt(key: string): Promise<void> {
   return unlink(path.join(ART_DIR, artFileFor(key))).catch(() => {});
 }
 
-/** Delete the blob behind a stored art URL, but only if it is one of ours. */
-export function deleteOwnedArt(url: string): Promise<void> {
-  if (storageMode() === "r2") {
-    const key = artKeyFromUrl(url);
-    return key ? deleteArt(key) : Promise.resolve();
-  }
-  return isOwnedLocalUrl(url) ? deleteArt(url.slice(5)) : Promise.resolve();
-}
-
 export function isOwnedArtUrl(url: string): boolean {
   return storageMode() === "r2" ? artKeyFromUrl(url) !== null : isOwnedLocalUrl(url);
+}
+
+export function externalArtSource(url: string | null): string | null {
+  if (!url || artKeyFromUrl(url) !== null) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? url : null;
+  } catch {
+    return null;
+  }
 }
 
 function artKeyFromUrl(url: string): string | null {
@@ -135,7 +135,7 @@ function artKeyFromUrl(url: string): string | null {
   return /^[a-f0-9-]+\.(png|jpg|webp)$/.test(key) ? key : null;
 }
 
-/** All storage keys ever written (used by the orphan sweep). */
+/** Return every stored key so the orphan sweep can compare it with card URLs. */
 export async function listArtKeys(): Promise<string[]> {
   if (storageMode() === "r2") {
     const { s3, bucket } = await getR2();
@@ -163,9 +163,8 @@ export function artPath(filename: string): string {
 }
 
 /**
- * Delete every stored blob whose key is not in the referenced set. `referenced`
- * should be the distinct artUrl values currently stored on cards.
- * Returns the number of blobs removed.
+ * Delete stored blobs that no card references. `referenced` contains the
+ * card URLs and URLs protected by active editor sessions. Return the removal count.
  */
 export async function cleanupOrphans(referenced: string[]): Promise<number> {
   const referencedKeys = new Set(referenced.map((u) => artKeyFromUrl(u)).filter((k): k is string => k !== null));

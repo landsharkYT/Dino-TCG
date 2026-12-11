@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-10T09:18:27.598Z",
+  "scope": "isolated-local-production-build",
+  "checks": [
+    "chromium: current unsaved title/contents, real clipboard success where supported, manual fallback, prefix and metadata privacy",
+    "chromium: guest login continuation, explicit independent account save, retry/double-click, failure preservation and private ownership",
+    "chromium: capacity rejection retains snapshot and unrelated draft",
+    "chromium: rename/deletion identity, guest save/reload/export/reshare and account import, legacy and malformed links, source deletion independence",
+    "chromium: real registration and captured verification email preserve snapshot across tabs and enforce verification",
+    "chromium: real authenticator challenge returns to shared snapshot",
+    "firefox: current unsaved title/contents, real clipboard success where supported, manual fallback, prefix and metadata privacy",
+    "firefox: guest login continuation, explicit independent account save, retry/double-click, failure preservation and private ownership",
+    "firefox: capacity rejection retains snapshot and unrelated draft",
+    "firefox: rename/deletion identity, guest save/reload/export/reshare and account import, legacy and malformed links, source deletion independence",
+    "firefox: real registration and captured verification email preserve snapshot across tabs and enforce verification",
+    "firefox: real authenticator challenge returns to shared snapshot"
+  ],
+  "externalEmailDelivery": false
+}

@@ -1,0 +1,9 @@
+{
+  "tool": "built-in image_gen",
+  "asset": "public/card-frames/fossil-bone.webp",
+  "encoding": "WebP, 750 x 1050, quality 84",
+  "sha256": "fcda3eda577227ca834a4318832dc1d9dee98846cd9adf343246ef29ca0f0d54",
+  "approval_reference": "docs/art/card-frame-approved.png",
+  "treatment": "Untinted source texture. The renderer remaps its luminance to a dark desaturated version of the selected card hue; grayscale selections remain neutral. Current outer band: 10 SVG units; art mount: 4; separating gutter: 8. Existing Arial typography retained.",
+  "prompt_summary": "Create a production texture asset, using only the warm matte fossil-bone surface on the right proposed card in the approved comparison image as the material/style reference. Output a flat uninterrupted portrait sheet about 5:7, edge-to-edge bone, for clipping into narrow frame bands. No card, frame, holes, borders, illustration, dinosaur, words, symbols, UI, or objects. Fine porous mineral grain of aged fossil bone, restrained warm buff tan, soft neutral gray-brown flecks and tiny shallow pores. Very sparse fine low-contrast hairline cracks, evenly distributed small local variations. Consistent diffuse illumination, no directional shadows, bright patches, bevels, specular shine, glow, or vignette. Mean color approximately #c1ab86, with subtle greige shadows. No large streaks, giant fissures, literal bones, organic blobs, wood grain, or marble veining. Detailed natural raster material, uniform scale, flat front view."
+}

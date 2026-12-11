@@ -1,0 +1,281 @@
+{
+  "source": "TCGRules.md",
+  "features": [
+    {
+      "slug": "amphibious",
+      "label": "Amphibious",
+      "behaviorText": "Ignore Aquatic restrictions when determining whether this dinosaur can block or be blocked. Other blocking restrictions still apply.",
+      "valueSupported": false
+    },
+    {
+      "slug": "apex",
+      "label": "Apex",
+      "behaviorText": "Dinosaurs with lower Size cannot block this dinosaur.",
+      "valueSupported": false
+    },
+    {
+      "slug": "aquatic",
+      "label": "Aquatic",
+      "behaviorText": "Enter Wetlands unless an effect permits otherwise. Follow the Aquatic blocking restrictions in section 8.2.\n\n8.2 Blocking restrictions\nFlying attackers can be blocked by Flying dinosaurs or dinosaurs with Reach. Reach does not permit blocking across biomes.\n\nIn Wetlands, Aquatic dinosaurs can block and be blocked by other Aquatic dinosaurs. Aquatic and non-Aquatic dinosaurs cannot block each other unless Amphibious overrides that restriction. Outside Wetlands, the Aquatic blocking restriction does not apply.\n\nThe table shows ordinary blocking in Wetlands. Apply any additional traits and restrictions to both dinosaurs.\n\n| Attacker | Grounded non-Aquatic blocker | Flying non-Aquatic blocker | Aquatic blocker | Grounded non-Aquatic blocker with Reach |\n| --- | --- | --- | --- | --- |\n| Grounded non-Aquatic | Yes | Yes | No | Yes |\n| Flying non-Aquatic | No | Yes | No | Yes |\n| Aquatic, without Flying | No | No | Yes | No |\n\nAmphibious removes Aquatic restrictions when determining whether its dinosaur can block or be blocked. It does not remove Flying, Apex, Fearsome or other restrictions. Reach removes the Flying restriction only.",
+      "valueSupported": false
+    },
+    {
+      "slug": "aquatic-ambush",
+      "label": "Aquatic Ambush",
+      "behaviorText": "After migrating from Wetlands to another biome, this dinosaur has Puncture for its next attack's combat. The benefit lasts until used.",
+      "valueSupported": false
+    },
+    {
+      "slug": "bleed",
+      "label": "Bleed",
+      "behaviorText": "Whenever this dinosaur deals combat damage that reduces a blocking dinosaur's HP, that blocker becomes Bleeding.\n\n9.3 Poison and Bleeding\nA dinosaur with three or more Poison Counters goes to the Tarpits immediately. Immune prevents receiving Poison Counters.\n\nA Bleeding dinosaur loses 1 HP during its controller's Upkeep, ignoring DEF. Bleeding does not stack. It lasts until removed by an effect or until the dinosaur leaves play.",
+      "valueSupported": false
+    },
+    {
+      "slug": "bone-collector",
+      "label": "Bone Collector",
+      "behaviorText": "Gain +1 DEF for every two cards in your Tarpits, up to +3 DEF.",
+      "valueSupported": false
+    },
+    {
+      "slug": "camo",
+      "label": "Camo",
+      "behaviorText": "Enemy Instants and Adaptations cannot target this dinosaur until it first attacks or blocks. It then loses Camo for the rest of its time in play.",
+      "valueSupported": false
+    },
+    {
+      "slug": "corrosive-spit",
+      "label": "Corrosive Spit",
+      "behaviorText": "Whenever this dinosaur blocks or becomes blocked by a dinosaur, destroy all Adaptations attached to that opposing dinosaur before combat damage.",
+      "valueSupported": false
+    },
+    {
+      "slug": "crush",
+      "label": "Crush X",
+      "behaviorText": "After blockers are declared, each dinosaur blocking this dinosaur suffers X armor damage, capped at its current DEF. The damage persists until repaired. Maximum DEF is unchanged.",
+      "valueSupported": true
+    },
+    {
+      "slug": "death-throes",
+      "label": "Death Throes",
+      "behaviorText": "When combat damage sends this dinosaur to the Tarpits, choose one opposing dinosaur whose combat damage contributed to its death. Deal damage equal to the dead dinosaur's printed ATK to the chosen dinosaur, ignoring DEF.",
+      "valueSupported": false
+    },
+    {
+      "slug": "decompose",
+      "label": "Decompose",
+      "behaviorText": "When this card goes to the Tarpits, gain 1 Biomass for the current turn.",
+      "valueSupported": false
+    },
+    {
+      "slug": "devastate",
+      "label": "Devastate",
+      "behaviorText": "When this dinosaur attacks, you may destroy target Phenomenon.",
+      "valueSupported": false
+    },
+    {
+      "slug": "double-biomass",
+      "label": "Double Biomass",
+      "behaviorText": "Place this card face-up in your Biomass Row. It produces 2 Biomass when tapped. After its placement turn ends, you may play it from the row by paying its Biomass cost whenever you could normally play it. It must be untapped and cannot generate Biomass toward that payment. Follow normal dinosaur entry rules.",
+      "valueSupported": false
+    },
+    {
+      "slug": "double-strike",
+      "label": "Double Strike",
+      "behaviorText": "Deal combat damage in two hits using section 8.4. Use section 8.5 when combined with Stampede.\n\n8.4 Double Strike\nFor ordinary Double Strike, assign ATK among blockers first. Calculate damage against each blocker's DEF once, then split each result into two hits. Round the first hit up and the second down. Lock these assignments before the first hit.\n\nA dinosaur without Double Strike deals its normal combat damage simultaneously with the first hit. If both combatants have Double Strike, resolve their first hits simultaneously, followed by surviving dinosaurs' second hits. Each deals only its two calculated hits.\n\nAfter the first hit, process deaths and resolve abilities triggered by that hit or its resulting events, including further triggered abilities. Players cannot respond during this interval. Surviving dinosaurs then deal their second hits. Each hit that reduces HP counts separately for damage-triggered abilities.\n\nDouble Strike does not grant a second hit after its dinosaur leaves play.\n\n8.5 Double Strike with Stampede\nFor a dinosaur with both keywords, replace the ordinary Double Strike calculation. Split its ATK into two hits, rounding the first up and the second down.\n\nCalculate each hit separately against current DEF and remaining HP. Keep the original blocker order, but assign each hit's ATK among the blockers still in combat. Assign enough to defeat each blocker before assigning any to the defending player. If none remain, the hit's full ATK goes to that player.\n\nThe second hit may have new assignments. Use the between-hit procedure in section 8.4.",
+      "valueSupported": false
+    },
+    {
+      "slug": "ectotherm",
+      "label": "Ectotherm / Cold Blooded",
+      "behaviorText": "This dinosaur cannot attack in a cold biome. In a hot biome, it gains +2 ATK.",
+      "valueSupported": false
+    },
+    {
+      "slug": "endotherm",
+      "label": "Endotherm / Warm Blooded / Insulated",
+      "behaviorText": "Ignore Tundra's cold attack restriction and the negative effects of Ice Age and Monsoon. Other effects apply normally.",
+      "valueSupported": false
+    },
+    {
+      "slug": "fearsome",
+      "label": "Fearsome",
+      "behaviorText": "This dinosaur can be blocked only by two or more dinosaurs, unless an effect permits a lone blocker. Order blockers and assign damage using section 8.3.\n\n8.3 Damage and multiple blockers\nAgainst a dinosaur, combat damage equals the assigned ATK minus its current DEF, to a minimum of 0. Puncture ignores DEF.\n\nWhen multiple dinosaurs block an attacker, the attacking player orders them. Assign enough ATK to defeat each blocker after DEF before assigning ATK to the next. Calculate damage separately for each blocker. Each blocker deals its own combat damage to the attacker simultaneously.\n\nStampede permits remaining ATK to damage the defending player after enough is assigned to defeat every blocker. If a blocked Stampede attacker has no blockers remaining when combat damage is dealt, it deals its full ATK to the defending player.",
+      "valueSupported": false
+    },
+    {
+      "slug": "feeder",
+      "label": "Feeder",
+      "behaviorText": "At the beginning of your Main Phase, gain 1 Biomass if this dinosaur is untapped.",
+      "valueSupported": false
+    },
+    {
+      "slug": "flying",
+      "label": "Flying",
+      "behaviorText": "This dinosaur can be blocked only by Flying dinosaurs or dinosaurs with Reach, subject to other blocking restrictions.",
+      "valueSupported": false
+    },
+    {
+      "slug": "frenzied",
+      "label": "Frenzied",
+      "behaviorText": "This dinosaur must attack each turn if able.",
+      "valueSupported": false
+    },
+    {
+      "slug": "gorge",
+      "label": "Gorge",
+      "behaviorText": "Whenever this dinosaur's combat damage sends an enemy dinosaur to the Tarpits, heal this dinosaur for 2 HP.",
+      "valueSupported": false
+    },
+    {
+      "slug": "grappler",
+      "label": "Grappler",
+      "behaviorText": "When this dinosaur attacks or blocks, you may tap an enemy dinosaur in its biome that is at least two Sizes smaller. That enemy cannot attack, block or use activated abilities this turn. It may already be tapped. Tapping a declared attacker or blocker does not remove it from combat.",
+      "valueSupported": false
+    },
+    {
+      "slug": "haste",
+      "label": "Haste",
+      "behaviorText": "This dinosaur enters play untapped and may attack during its entry turn.",
+      "valueSupported": false
+    },
+    {
+      "slug": "herd",
+      "label": "Herd",
+      "behaviorText": "Gain +1 DEF for each other dinosaur you control with Herd in this biome.",
+      "valueSupported": false
+    },
+    {
+      "slug": "hunter",
+      "label": "Hunter",
+      "behaviorText": "When declaring this attacker, you may choose an enemy dinosaur that could legally block it. During blocker declaration, that dinosaur must block it if still eligible. All restrictions apply. For Fearsome, enough additional legal blockers must be assigned or the forced block does not occur. Resolve Hunter choices in the attacking player's chosen order; a dinosaur chosen by one Hunter cannot be chosen by another that combat.",
+      "valueSupported": false
+    },
+    {
+      "slug": "immune",
+      "label": "Immune",
+      "behaviorText": "This dinosaur cannot receive Poison Counters.",
+      "valueSupported": false
+    },
+    {
+      "slug": "intimidate",
+      "label": "Intimidate",
+      "behaviorText": "When this dinosaur enters play, target an enemy dinosaur with lower Size in its biome. That dinosaur cannot block until the end of your next turn.",
+      "valueSupported": false
+    },
+    {
+      "slug": "keen-eyes",
+      "label": "Keen Eyes",
+      "behaviorText": "You may target enemy dinosaurs in this dinosaur's biome with Instants and Adaptations despite Camo. Other targeting restrictions still apply.",
+      "valueSupported": false
+    },
+    {
+      "slug": "nesting",
+      "label": "Nesting",
+      "behaviorText": "At the beginning of your Upkeep, create a Hatchling in this dinosaur's biome. It inherits this dinosaur's diet.\n\n10.2 Hatchlings\nA Hatchling has 1 HP, 1 ATK, 0 DEF and Size 1. It enters its parent's biome, inherits only its parent's diet and follows normal dinosaur entry rules.\n\nHatchlings cannot enter the Biomass Row, be resurrected or be exiled. They cannot be used to attempt an exile payment. They neither provide nor receive Pack Animal bonuses and do not count for Bone Collector.\n\nIf a Hatchling would leave play, it ceases to exist instead. It never enters the Tarpits and does not trigger abilities requiring that event.\n\nA Hatchling may be sacrificed. If an effect uses its maximum HP, use the value immediately before it disappeared.",
+      "valueSupported": false
+    },
+    {
+      "slug": "pack-animal",
+      "label": "Pack Animal",
+      "behaviorText": "Gain +1 ATK for each other non-token dinosaur you control in this biome that has Pack Animal and shares this dinosaur's Species.",
+      "valueSupported": false
+    },
+    {
+      "slug": "poisonous",
+      "label": "Poisonous X",
+      "behaviorText": "Whenever combat damage from a Carnivore or Omnivore reduces this dinosaur's HP, place X Poison Counters on the dinosaur that dealt that damage.",
+      "valueSupported": true
+    },
+    {
+      "slug": "prowler",
+      "label": "Prowler",
+      "behaviorText": "You may play this dinosaur whenever you could play an Instant. It enters tapped unless another effect says otherwise.",
+      "valueSupported": false
+    },
+    {
+      "slug": "puncture",
+      "label": "Puncture",
+      "behaviorText": "Ignore the opposing dinosaur's DEF when calculating damage.",
+      "valueSupported": false
+    },
+    {
+      "slug": "reach",
+      "label": "Reach / Anti-Air",
+      "behaviorText": "This dinosaur can block Flying dinosaurs. Aquatic and biome restrictions still apply.",
+      "valueSupported": false
+    },
+    {
+      "slug": "regeneration",
+      "label": "Regeneration",
+      "behaviorText": "If this dinosaur would go to the Tarpits for having 0 HP or less, and its maximum HP is greater than 0, you may pay 2 Biomass. If you do, restore it to maximum HP and tap it instead. Use once per turn. It stays in combat. Armor damage, Poison Counters and Bleeding remain.",
+      "valueSupported": false
+    },
+    {
+      "slug": "repair",
+      "label": "Repair X",
+      "behaviorText": "Remove up to X armor damage from target dinosaur. Do not restore HP, remove DEF penalties or increase maximum DEF.",
+      "valueSupported": true
+    },
+    {
+      "slug": "runner",
+      "label": "Runner",
+      "behaviorText": "Once per turn, this dinosaur may tap to migrate for 0 Biomass.",
+      "valueSupported": false
+    },
+    {
+      "slug": "scavenge",
+      "label": "Scavenge",
+      "behaviorText": "Once during your Main Phase, you may exile a card from your Tarpits to restore this dinosaur to maximum HP.",
+      "valueSupported": false
+    },
+    {
+      "slug": "spiked",
+      "label": "Spiked",
+      "behaviorText": "When declared as a blocker, deal 2 damage to the attacker this dinosaur blocks, ignoring DEF. Resolve before combat damage.",
+      "valueSupported": false
+    },
+    {
+      "slug": "stampede",
+      "label": "Stampede",
+      "behaviorText": "Assign enough ATK to defeat all blockers after DEF, then deal the excess to the defending player. If blocked with no blockers remaining, deal full ATK to that player. See sections 8.3 and 8.5.\n\n8.3 Damage and multiple blockers\nAgainst a dinosaur, combat damage equals the assigned ATK minus its current DEF, to a minimum of 0. Puncture ignores DEF.\n\nWhen multiple dinosaurs block an attacker, the attacking player orders them. Assign enough ATK to defeat each blocker after DEF before assigning ATK to the next. Calculate damage separately for each blocker. Each blocker deals its own combat damage to the attacker simultaneously.\n\nStampede permits remaining ATK to damage the defending player after enough is assigned to defeat every blocker. If a blocked Stampede attacker has no blockers remaining when combat damage is dealt, it deals its full ATK to the defending player.\n\n8.4 Double Strike\nFor ordinary Double Strike, assign ATK among blockers first. Calculate damage against each blocker's DEF once, then split each result into two hits. Round the first hit up and the second down. Lock these assignments before the first hit.\n\nA dinosaur without Double Strike deals its normal combat damage simultaneously with the first hit. If both combatants have Double Strike, resolve their first hits simultaneously, followed by surviving dinosaurs' second hits. Each deals only its two calculated hits.\n\nAfter the first hit, process deaths and resolve abilities triggered by that hit or its resulting events, including further triggered abilities. Players cannot respond during this interval. Surviving dinosaurs then deal their second hits. Each hit that reduces HP counts separately for damage-triggered abilities.\n\nDouble Strike does not grant a second hit after its dinosaur leaves play.\n\n8.5 Double Strike with Stampede\nFor a dinosaur with both keywords, replace the ordinary Double Strike calculation. Split its ATK into two hits, rounding the first up and the second down.\n\nCalculate each hit separately against current DEF and remaining HP. Keep the original blocker order, but assign each hit's ATK among the blockers still in combat. Assign enough to defeat each blocker before assigning any to the defending player. If none remain, the hit's full ATK goes to that player.\n\nThe second hit may have new assignments. Use the between-hit procedure in section 8.4.",
+      "valueSupported": false
+    },
+    {
+      "slug": "swallow-whole",
+      "label": "Swallow Whole",
+      "behaviorText": "When this dinosaur enters play, send target enemy dinosaur in its biome with Size 2 or less to the Tarpits.",
+      "valueSupported": false
+    },
+    {
+      "slug": "symbiosis",
+      "label": "Symbiosis",
+      "behaviorText": "On entry, choose another dinosaur you control in this biome with Size 3 or greater as host and heal it for 3 HP. During your Upkeep, heal it for 3 HP if both remain in play in the same biome. If the host leaves play, immediately choose another eligible host, if any, without the initial heal. A hostless dinosaur may choose a host only on reentry or when an effect permits it. Separation pauses healing and does not grant a new choice.",
+      "valueSupported": false
+    },
+    {
+      "slug": "territorial",
+      "label": "Territorial",
+      "behaviorText": "Gain +2 ATK and +1 DEF while this is the only dinosaur you control in its biome.",
+      "valueSupported": false
+    },
+    {
+      "slug": "thick-hide",
+      "label": "Thick Hide",
+      "behaviorText": "Combat damage reducing this dinosaur's HP does not trigger abilities. This does not suppress abilities triggered by this dinosaur reducing another dinosaur's HP.",
+      "valueSupported": false
+    },
+    {
+      "slug": "unearthed",
+      "label": "Unearthed",
+      "behaviorText": "You may play this card from your Tarpits for its printed Biomass cost plus 2 for each Unearthed play, including the current one: +2 for the first, +4 for the second, and so on. Track Unearthed plays on the physical card throughout the game. Returns through other effects do not increase this surcharge.",
+      "valueSupported": false
+    },
+    {
+      "slug": "venomous",
+      "label": "Venomous X",
+      "behaviorText": "Whenever this dinosaur's combat damage reduces another dinosaur's HP, place X Poison Counters on that dinosaur.",
+      "valueSupported": true
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+[
+  {
+    "family": "Ceratopsid",
+    "title": "Triceratops prorsus",
+    "sourceUrl": "https://www.phylopic.org/images/0388ee19-b40e-46fd-92f5-8ef6b9075590",
+    "creator": "Jagged Fang Designs",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "svgUrl": "https://images.phylopic.org/images/0388ee19-b40e-46fd-92f5-8ef6b9075590/vector.svg",
+    "sha256": "9c30e8004d80e3409ae06fcc357efa7cf756ee8a7c0dc193519c4438aa4472e2",
+    "verification": "exact-sha256",
+    "vectorUrl": "https://images.phylopic.org/images/0388ee19-b40e-46fd-92f5-8ef6b9075590/vector.svg"
+  },
+  {
+    "family": "Crocodilian",
+    "title": "Sarcosuchus imperator",
+    "sourceUrl": "https://www.phylopic.org/images/973a3596-cbea-4387-bb3c-de1de641a573/sarcosuchus-imperator",
+    "creator": "Jagged Fang Designs",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "svgUrl": "https://images.phylopic.org/images/973a3596-cbea-4387-bb3c-de1de641a573/vector.svg",
+    "sha256": "abb97d047abdaf6226ee577d10f01c93bf98f649f7135697e4bd3bcc8e33f718",
+    "verification": "exact-sha256",
+    "vectorUrl": "https://images.phylopic.org/images/973a3596-cbea-4387-bb3c-de1de641a573/vector.svg"
+  },
+  {
+    "family": "Dromaeosaurid",
+    "title": "Velociraptor mongoliensis",
+    "sourceUrl": "https://www.phylopic.org/images/224a1727-55f6-4dc0-9670-5a1d34b227cf",
+    "creator": "Scott Hartman",
+    "license": "CC BY-NC-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+    "svgUrl": "https://images.phylopic.org/images/224a1727-55f6-4dc0-9670-5a1d34b227cf/vector.svg",
+    "sha256": "795da5cbf279888791ebd79e5a3b01fc1346335305d77356b3c31fddce0789c2",
+    "verification": "exact-sha256",
+    "vectorUrl": "https://images.phylopic.org/images/224a1727-55f6-4dc0-9670-5a1d34b227cf/vector.svg"
+  },
+  {
+    "family": "Hadrosaurid",
+    "title": "Edmontosaurus regalis",
+    "sourceUrl": "https://www.phylopic.org/images/644ea657-afb6-4a78-9f63-24b5bbfab0b0",
+    "creator": "Nobu Tamura (vectorized by T. Michael Keesey)",
+    "license": "CC BY-NC 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc/3.0/",
+    "svgUrl": "https://images.phylopic.org/images/644ea657-afb6-4a78-9f63-24b5bbfab0b0/vector.svg",
+    "sha256": "54563c6182ac6526f382b3a6d1dfd017bd0b5dd7ac9a1cec48ef501c58116ab0",
+    "verification": "exact-sha256",
+    "vectorUrl": "https://images.phylopic.org/images/644ea657-afb6-4a78-9f63-24b5bbfab0b0/vector.svg"
+  },
+  {
+    "family": "Ichthyosaur",
+    "title": "Ichthyosaurus communis",
+    "sourceUrl": "https://www.phylopic.org/images/447bec69-acdf-473c-8df7-4f2f79040bd0",
+    "creator": "Jagged Fang Designs",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "svgUrl": "https://images.phylopic.org/images/447bec69-acdf-473c-8df7-4f2f79040bd0/vector.svg",
+    "sha256": "d80904bc894b6cb9ee0b97522e8668ba69321e90103f6446ab89a0ddb3a38f27",
+    "verification": "exact-sha256",
+    "vectorUrl": "https://images.phylopic.org/images/447bec69-acdf-473c-8df7-4f2f79040bd0/vector.svg"
+  },
+  {
+    "family": "Mosasaur",
+    "title": "Mosasaurus hoffmannii",
+    "sourceUrl": "https://www.phylopic.org/images/9e15a3ad-56bc-416e-a2bc-6a27914dd586/mosasaurus-hoffmannii",
+    "creator": "T. K. Robinson",
+    "license": "CC BY-NC 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc/3.0/",
+    "svgUrl": "https://images.phylopic.org/images/9e15a3ad-56bc-416e-a2bc-6a27914dd586/vector.svg",
+    "sha256": "91c46c52282df949391bc6eb42bd1dc436adfb5b9ecb5ea8bbff0e791b10456e",
+    "verification": "exact-sha256",
+    "vectorUrl": "https://images.phylopic.org/images/9e15a3ad-56bc-416e-a2bc-6a27914dd586/vector.svg"
+  },
+  {
+    "family": "Pachycephalosaurid",
+    "title": "Pachycephalosaurus spinifer",
+    "sourceUrl": "https://www.phylopic.org/images/dc73bebc-7294-493d-b64a-98addd6ea837/pachycephalosaurus-spinifer",
+    "creator": "Emily Willoughby",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "svgUrl": "https://images.phylopic.org/images/dc73bebc-7294-493d-b64a-98addd6ea837/vector.svg",
+    "sha256": "d0dc36802c713128acf64eb1b18d8b6be438ed0566282fefc878a2337e308fbf",
+    "verification": "exact-sha256",
+    "vectorUrl": "https://images.phylopic.org/images/dc73bebc-7294-493d-b64a-98addd6ea837/vector.svg"
+  },
+  {
+    "family": "Plesiosaur",
+    "title": "Plesiosaurus dolichodeirus",
+    "sourceUrl": "https://www.phylopic.org/images/455695a6-3d47-46e6-88e1-70b36eef7859",
+    "creator": "Adam Stuart Smith (vectorized by T. Michael Keesey)",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "svgUrl": "https://images.phylopic.org/images/455695a6-3d47-46e6-88e1-70b36eef7859/vector.svg",
+    "sha256": "7d25519303a4371e7a49703a924aa954a76ae8fbb9d6c75b4f3df83ee152ba64",
+    "verification": "exact-sha256",
+    "vectorUrl": "https://images.phylopic.org/images/455695a6-3d47-46e6-88e1-70b36eef7859/vector.svg"
+  },
+  {
+    "family": "Pterosaur",
+    "title": "Pteranodon longiceps",
+    "sourceUrl": "https://www.phylopic.org/images/071babce-127c-4e5d-8472-62e17ad1e7e1/pteranodon-longiceps",
+    "creator": "Matt Dempsey",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "svgUrl": "https://images.phylopic.org/images/071babce-127c-4e5d-8472-62e17ad1e7e1/vector.svg",
+    "sha256": "d1e376c93fed62e92a1acabe7f7bc3ec44d37db4ea9b6a7fd74a23e143bba6bc",
+    "verification": "exact-sha256",
+    "vectorUrl": "https://images.phylopic.org/images/071babce-127c-4e5d-8472-62e17ad1e7e1/vector.svg"
+  }
+]

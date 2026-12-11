@@ -63,3 +63,4 @@ ChatgptRec.txt
 
 # run.sh process bookkeeping
 .run/
+/piwebdeployer.json

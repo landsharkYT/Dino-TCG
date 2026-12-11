@@ -1,0 +1,17 @@
+{
+  "scope": "local-disposable-legacy-database",
+  "results": [
+    "chromium: legacy login, show password, editor authorization and save",
+    "chromium: dirty navigation and logout warn, Stay preserves edits/session, confirmed logout discards unsaved edits",
+    "chromium: designer browser decks, shared snapshot save/reload and logout",
+    "chromium: existing signed session accepted, removed identity denied",
+    "firefox: legacy login, show password, editor authorization and save",
+    "firefox: dirty navigation and logout warn, Stay preserves edits/session, confirmed logout discards unsaved edits",
+    "firefox: designer browser decks, shared snapshot save/reload and logout",
+    "firefox: existing signed session accepted, removed identity denied",
+    "account email server action rejects direct invocation before email or database access",
+    "pre-account database schema and legacy password hash remain unchanged",
+    "all deferred pages and account API methods blocked with email configuration absent",
+    "account environment variables and registration=true cannot activate deferred features"
+  ]
+}

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DinoTCG font comparison</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Literata:ital,wght@0,400;0,600;1,400&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'Times New Roman Preview';src:url('../../.data/font-previews/Times.TTF') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Times New Roman Preview';src:url('../../.data/font-previews/Timesbd.TTF') format('truetype');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'Times New Roman Preview';src:url('../../.data/font-previews/Timesi.TTF') format('truetype');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:'Times New Roman Preview';src:url('../../.data/font-previews/Timesbi.TTF') format('truetype');font-weight:700;font-style:italic;font-display:swap}
+@font-face{font-family:'Attack Graffiti';src:url('../../.data/font-previews/aAttackGraffiti.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Faceless';src:url('../../.data/font-previews/Faceless.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Japanese 3017';src:url('../../.data/font-previews/Japanese%203017.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+.sample.decorative .name{font-weight:400;font-synthesis:none}
+.title-specimen{font:400 calc(24px * var(--scale))/1.5 var(--title);font-synthesis:none;overflow-wrap:anywhere;border-top:1px solid #5f7757;padding-top:12px;margin-top:18px}
+.font-check.warning{color:#f0c892}
+
+:root{color-scheme:dark;--ink:#eeeae0;--mute:#b9beb9;--line:#59615b;--scale:1}
+*{box-sizing:border-box}body{margin:0;background:#252a28;color:var(--ink);font:15px/1.5 Arial,Helvetica,sans-serif}main{max-width:1580px;margin:auto;padding:28px}h1{font-size:24px;margin:0 0 6px}p{margin:0 0 12px}.intro{max-width:850px;color:var(--mute)}.controls{display:flex;flex-wrap:wrap;align-items:end;gap:14px;margin:24px 0}label{display:grid;gap:5px;font-size:13px;color:var(--mute)}input[type=text],textarea{font:inherit;color:var(--ink);background:#191f1c;border:1px solid var(--line);border-radius:4px;padding:8px}input[type=text]{width:290px;max-width:100%}textarea{width:100%;min-height:76px;resize:vertical}.text-control{max-width:900px;margin-bottom:20px}button{font:inherit;color:var(--ink);background:#343e37;border:1px solid var(--line);border-radius:4px;padding:8px 12px;cursor:pointer}button:hover{background:#435046}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #b0c6a0;outline-offset:3px}input[type=range]{width:150px;accent-color:#b0c6a0}.status{font-size:13px;color:#c5d8bb;min-height:22px}.status.warning{color:#f0c892}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;align-items:start}.option h2{font:600 16px Arial,sans-serif;margin:0 0 5px}.description{font:13px/1.5 Arial,sans-serif;color:var(--mute);min-height:58px}.sample{--title:Arial,Helvetica,sans-serif;--body:Arial,Helvetica,sans-serif;--label:Arial,Helvetica,sans-serif;border:1px solid #63765d;background:#13291e;padding:18px;min-height:400px;font-optical-sizing:auto}.source{--title:'Source Serif 4',serif;--body:'Source Sans 3',sans-serif;--label:'Source Sans 3',sans-serif}.literata{--title:'Literata',serif;--body:'Source Sans 3',sans-serif;--label:'Source Sans 3',sans-serif}.classic{--title:'Source Serif 4',serif;--body:'Source Serif 4',serif;--label:'Source Sans 3',sans-serif}.fantasy{--title:'Cinzel',serif;--body:'Source Serif 4',serif;--label:'Source Sans 3',sans-serif}.name{font-family:var(--title);font-size:calc(19.2px * var(--scale));font-weight:600;line-height:1.2;margin:0 0 12px;overflow-wrap:anywhere}.baseline .name{font-weight:700}.metadata{font-family:var(--label);font-size:calc(10.6px * var(--scale));line-height:1.4;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;margin-bottom:24px}.species{font-style:italic}.copy{font-family:var(--body);font-size:calc(12.5px * var(--scale));line-height:1.31}.type{font-weight:600;margin-bottom:3px}.rules{border-top:1px solid #5f7757;padding-top:12px;margin-top:18px;white-space:pre-wrap;overflow-wrap:anywhere}.flavor{font-style:italic;margin:16px 0 24px;opacity:.82}.numbers{font-family:var(--label);font-weight:700;font-size:calc(16.3px * var(--scale));line-height:1.5;word-spacing:6px;border-top:1px solid #5f7757;padding-top:12px}.labels{font-family:var(--label);font-size:calc(9.1px * var(--scale));word-spacing:8px;margin-top:4px}.alphabet{font:calc(13px * var(--scale))/1.5 var(--body);opacity:.85;margin-top:18px}.font-check{font:12px/1.4 Arial,sans-serif;margin-top:10px;color:var(--mute)}footer{margin-top:28px;font-size:12px;color:var(--mute)}a{color:#c7d8bb}code{font-size:12px} @media(max-width:600px){main{padding:18px}.grid{grid-template-columns:1fr}.description{min-height:0}.sample{min-height:0}}
+.attack{--title:'Attack Graffiti',sans-serif;--body:'Source Sans 3',sans-serif;--label:'Source Sans 3',sans-serif}
+.faceless{--title:'Faceless',sans-serif;--body:'Source Sans 3',sans-serif;--label:'Source Sans 3',sans-serif}
+.japanese{--title:'Japanese 3017',sans-serif;--body:'Source Sans 3',sans-serif;--label:'Source Sans 3',sans-serif}
+.times{--title:'Times New Roman Preview',serif;--body:'Times New Roman Preview',serif;--label:'Times New Roman Preview',serif;font-synthesis:none}
+.times .name{font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>DinoTCG font comparison</h1>
+<p class="intro">Real-font specimens for a fantasy TCG direction. Compare titles, dense rules, italic scientific names, and numerals. These panels compare typography only; they are not a new card-layout proposal.</p>
+<p class="status" id="font-status" role="status">Loading the comparison fonts. The original options use Google Fonts; E, F, G, and H use local preview files.</p>
+<div class="controls">
+<label>Card name<input id="name-input" type="text" value="Gallimimus"></label>
+<button type="button" id="long-name">Try a long name</button>
+<button type="button" id="dense-rules">Try dense rules</button>
+<button type="button" id="reset">Reset samples</button>
+<label>Type scale: <output id="scale-label">100%</output><input id="scale" type="range" min="100" max="160" step="10" value="100"></label>
+</div>
+<label class="text-control">Shared rules text<textarea id="rules-input">This dinosaur can migrate for free once per turn.</textarea></label>
+<p class="intro">At 100%, text sizes approximate a card displayed at 360 px wide. Every option uses the same copy, spacing, and color. The stat line includes 1, 10, and 99 to expose numeral differences.</p>
+<div class="grid" id="samples"></div>
+<footer>
+<p>Fonts: <a href="https://github.com/adobe-fonts/source-serif">Source Serif 4</a>, <a href="https://github.com/adobe-fonts/source-sans">Source Sans 3</a>, <a href="https://github.com/googlefonts/literata">Literata</a>, <a href="https://github.com/google/fonts/tree/main/ofl/cinzel">Cinzel</a>. These four families load from Google Fonts.</p>
+<p>New title samples: <a href="https://www.dafont.com/a-attack-graffiti.font">Attack Graffiti by wepfont.com</a>, <a href="https://www.dafont.com/faceless.font">Faceless by Gassstype</a>, and <a href="https://www.dafont.com/japanese-3017.font">Japanese 3017 by Darrell Flood</a>. Personal-use downloads are stored in <code>../../.data/font-previews/</code>, outside the deployed application and excluded from Git. Keep this HTML inside <code>docs/art/</code> so those relative paths work. A fresh checkout needs those fonts downloaded into that folder again. The original license notes are saved alongside the files where supplied.</p>
+<p>Times New Roman also loads directly from <code>../../.data/font-previews/</code>. This avoids browser restrictions on installed fonts. These preview files stay out of Git and the deployed application.</p>
+<p>Cinzel is included as a more explicit fantasy title option. Its capital forms and wider names deserve checking before choosing it. No choice on this page changes the application or constitutes implementation approval.</p>
+</footer>
+</main>
+<script>
+const options=[
+ {name:'Current Arial',className:'baseline',title:'Arial',body:'Arial',description:'Control: the current card font family for every role.'},
+ {name:'A · Source Serif + Source Sans',className:'source',title:'Source Serif 4',body:'Source Sans 3',description:'Serif names, sans-serif gameplay text and labels.'},
+ {name:'B · Literata + Source Sans',className:'literata',title:'Literata',body:'Source Sans 3',description:'A more bookish title; the same sans-serif body as A.'},
+ {name:'C · Source Serif rules',className:'classic',title:'Source Serif 4',body:'Source Serif 4',description:'Serif names and rules, with sans-serif metadata and numbers. A traditional printed-card direction.'},
+ {name:'D · Cinzel fantasy titles',className:'fantasy',title:'Cinzel',body:'Source Serif 4',description:'More overt fantasy lettering for names, serif rules, and sans-serif labels.'},
+ {name:'E · Attack Graffiti',className:'attack decorative',title:'Attack Graffiti',body:'Source Sans 3',description:'Graffiti titles by wepfont.com. Compare the small card name with the larger letter sample below. Rules stay in Source Sans 3.'},
+ {name:'F · Faceless',className:'faceless decorative',title:'Faceless',body:'Source Sans 3',description:'Horror titles by Gassstype. Check whether the distressed letters remain distinct at card size. Rules stay in Source Sans 3.'},
+ {name:'G · Japanese 3017',className:'japanese decorative',title:'Japanese 3017',body:'Source Sans 3',description:'Angular display titles by Darrell Flood. Compare long dinosaur names and similar letter shapes. Rules stay in Source Sans 3.'},
+ {name:'H · Times New Roman',className:'times',title:'Times New Roman',body:'Times New Roman',description:'Plain Times New Roman throughout, including scientific names, rules, and numbers. Loads the local preview files directly, including real bold and italic styles.'}
+];
+const originalRules='This dinosaur can migrate for free once per turn.';
+const samples=document.getElementById('samples');
+for(const option of options){
+ const section=document.createElement('section');section.className='option';
+ const heading=document.createElement('h2');heading.textContent=option.name;
+ const description=document.createElement('p');description.className='description';description.textContent=option.description;
+ const sample=document.createElement('div');sample.className='sample '+option.className;
+ sample.innerHTML='<h3 class="name">Gallimimus</h3><div class="metadata"><span class="species">Gallimimus bullatus</span><span class="family">Ornithomimid</span></div><div class="copy"><div class="type">Dinosaur</div><div>Herbivore</div><div>Feeder, Haste</div><p class="rules"></p><p class="flavor">“The herd moves before the storm arrives.”</p></div><div class="numbers">1 4 5 10 12 99</div><div class="labels">HP ATK DEF Size</div><div class="alphabet">Aa Bb Gg Rr 0O 1Il 5S</div>';
+ if(option.className.includes('decorative')){
+  const letters=document.createElement('div');letters.className='title-specimen';letters.textContent='Aa Bb Gg Rr 0O 1Il 5S · 1 10 99';sample.append(letters);
+ }
+ const note=document.createElement('p');note.className='font-check';note.textContent='Title: '+option.title+' · Rules: '+option.body;
+ section.dataset.titleFont=option.title;section.append(heading,description,sample,note);samples.append(section);
+}
+function update(){
+ const name=document.getElementById('name-input').value;
+ const rules=document.getElementById('rules-input').value;
+ for(const node of document.querySelectorAll('.name'))node.textContent=name;
+ for(const node of document.querySelectorAll('.rules'))node.textContent=rules;
+}
+document.getElementById('name-input').addEventListener('input',update);
+document.getElementById('rules-input').addEventListener('input',update);
+document.getElementById('long-name').addEventListener('click',()=>{
+ document.getElementById('name-input').value='Carcharodontosaurus';
+ for(const node of document.querySelectorAll('.species'))node.textContent='Carcharodontosaurus saharicus';
+ for(const node of document.querySelectorAll('.family'))node.textContent='Carcharodontosaurid';
+ update();
+});
+document.getElementById('dense-rules').addEventListener('click',()=>{
+ document.getElementById('rules-input').value='When this dinosaur enters a biome, choose another dinosaur there. That dinosaur cannot migrate until the end of your next turn.\n\nOnce per turn, after this dinosaur attacks, you may spend 2 Biomass to draw a card.';
+ update();
+});
+document.getElementById('reset').addEventListener('click',()=>{
+ document.getElementById('name-input').value='Gallimimus';document.getElementById('rules-input').value=originalRules;
+ for(const node of document.querySelectorAll('.species'))node.textContent='Gallimimus bullatus';
+ for(const node of document.querySelectorAll('.family'))node.textContent='Ornithomimid';
+ document.getElementById('scale').value='100';applyScale();update();
+});
+function applyScale(){const value=Number(document.getElementById('scale').value);document.documentElement.style.setProperty('--scale',value/100);document.getElementById('scale-label').value=value+'%';}
+document.getElementById('scale').addEventListener('input',applyScale);
+update();
+(async()=>{
+ const timesNote=document.querySelector('[data-title-font="Times New Roman"] .font-check');
+ try{
+  const styles=['400 20px','700 20px','italic 400 20px','italic 700 20px'];
+  const loaded=await Promise.all(styles.map(style=>document.fonts.load(style+' "Times New Roman Preview"')));
+  if(loaded.some(faces=>faces.length===0))throw new Error('Times preview font missing');
+  timesNote.textContent+=' · Times New Roman files loaded, including bold and italic.';
+ }catch{
+  timesNote.classList.add('warning');timesNote.textContent+=' · Times New Roman preview files could not load. This panel shows a serif fallback.';
+ }
+
+ const families=['Source Serif 4','Source Sans 3','Literata','Cinzel','Attack Graffiti','Faceless','Japanese 3017'];
+ const checks=await Promise.all(families.map(async family=>{
+  const weight=['Attack Graffiti','Faceless','Japanese 3017'].includes(family)?400:600;
+  try{const loaded=await document.fonts.load(weight+' 20px "'+family+'"');return {family,loaded:loaded.length>0};}catch{return {family,loaded:false};}
+ }));
+ const missing=checks.filter(check=>!check.loaded).map(check=>check.family);
+ for(const section of document.querySelectorAll('.option')){
+  if(missing.includes(section.dataset.titleFont)){
+   const note=section.querySelector('.font-check');note.classList.add('warning');note.textContent+=' · FONT MISSING: showing a fallback. Do not judge this sample yet.';
+  }
+ }
+ const status=document.getElementById('font-status');
+ if(missing.length===0){status.textContent='All seven comparison families loaded. The Times New Roman panel reports its file status below.';}
+ else{status.classList.add('warning');status.textContent='Fonts missing: '+missing.join(', ')+'. These samples show fallback fonts. Google Fonts requires internet; E, F, G, and H require the local files described below.';}
+
+})();
+</script>
+</body>
+</html>
